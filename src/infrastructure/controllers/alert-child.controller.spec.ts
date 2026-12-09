@@ -14,7 +14,12 @@ describe('AlertChildController — bulk update scope', () => {
   } as Express.Multer.File;
 
   const build = () => {
-    const useCase = { execute: jest.fn().mockResolvedValue([]) };
+    const useCase = {
+      execute: jest.fn().mockResolvedValue({
+        children: [],
+        summary: { totalRows: 0, saved: 0, rejected: 0, rejectedByCode: {} },
+      }),
+    };
     const scope = {
       ensureCanAccessCommitteeCode: jest.fn().mockResolvedValue(undefined),
     };
@@ -35,6 +40,30 @@ describe('AlertChildController — bulk update scope', () => {
       'user',
     ]);
     expect(useCase.execute).toHaveBeenCalledWith(file, '315');
+  });
+
+  it('returns the import summary next to the existing ok, message and data fields', async () => {
+    const { controller, useCase } = build();
+    const summary = {
+      totalRows: 3,
+      saved: 2,
+      rejected: 1,
+      rejectedByCode: { HALL_COMMITTEE_MISMATCH: 1 },
+    };
+    useCase.execute.mockResolvedValue({ children: [], summary });
+
+    const response = await controller.bulkUpdateFromExcel(
+      { committeeId: '315' },
+      file,
+      ['user'],
+    );
+
+    expect(response).toEqual({
+      ok: true,
+      message: 'Niños actualizados correctamente',
+      data: [],
+      summary,
+    });
   });
 
   it('rejects a committee the user does not belong to and never reads the file', async () => {

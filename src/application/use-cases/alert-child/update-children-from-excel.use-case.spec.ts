@@ -254,7 +254,7 @@ describe('UpdateChildrenFromExcelUseCase', () => {
 
       const result = await useCase.execute(MOCK_FILE, 'CG001');
 
-      expect(result).toEqual([]);
+      expect(result.children).toEqual([]);
       expect(childRepo.upsertByDni).not.toHaveBeenCalled();
       expect(errorLogRepo.bulkSave).toHaveBeenCalledTimes(1);
       const logs: ImportErrorLog[] = errorLogRepo.bulkSave.mock.calls[0][0];
@@ -311,7 +311,7 @@ describe('UpdateChildrenFromExcelUseCase', () => {
 
       const result = await useCase.execute(MOCK_FILE, 'CG001');
 
-      expect(result).toHaveLength(1);
+      expect(result.children).toHaveLength(1);
       expect(childRepo.upsertByDni).toHaveBeenCalledTimes(1);
       expect(childRepo.upsertByDni.mock.calls[0][0].documentNumber).toBe('22222222');
     });
@@ -329,6 +329,113 @@ describe('UpdateChildrenFromExcelUseCase', () => {
       expect(childRepo.upsertByDni).toHaveBeenCalledTimes(1);
       const logs: ImportErrorLog[] = errorLogRepo.bulkSave.mock.calls[0][0];
       expect(logs).toHaveLength(0);
+    });
+  });
+
+  describe('import summary', () => {
+    const arrangeMixedFile = () => {
+      const otherCommittee = Committee.fromPrimitives({
+        id: 'committeeMongoId-002',
+        committeeId: 'CG002',
+        name: 'Comité Otro',
+      });
+      hallRepo.findByLocalId.mockImplementation(async (localId: string) =>
+        localId === 'LOC-FOREIGN' ? makeHall('committeeMongoId-002') : makeHall(),
+      );
+      committeeRepo.findById.mockImplementation(async (id: string) =>
+        id === 'committeeMongoId-002' ? otherCommittee : makeCommittee(),
+      );
+      committeeRepo.findByCommitteeId.mockResolvedValue(makeCommittee());
+      childRepo.findByDocumentNumber.mockResolvedValue(null);
+      childRepo.upsertByDni.mockResolvedValue(makeExistingChild());
+    };
+
+    it('should count the rows read, saved and rejected, grouped by rejection code', async () => {
+      excelReader.read.mockResolvedValue([
+        makeRow({ documentNumber: '22222222' }),
+        makeRow({ documentNumber: 'INVALID' }),
+        makeRow({ documentNumber: '33333333', communityHallLocalId: 'LOC-FOREIGN' }),
+        makeRow({ documentNumber: '44444444', communityHallLocalId: 'LOC-FOREIGN' }),
+        makeRow({ documentNumber: '55555555' }),
+      ]);
+      arrangeMixedFile();
+
+      const { summary, children } = await useCase.execute(MOCK_FILE, 'CG001');
+
+      expect(summary).toEqual({
+        totalRows: 5,
+        saved: 2,
+        rejected: 3,
+        rejectedByCode: { INVALID_DNI: 1, HALL_COMMITTEE_MISMATCH: 2 },
+      });
+      expect(children).toHaveLength(2);
+    });
+
+    it('should report zero rejections when every row is saved', async () => {
+      excelReader.read.mockResolvedValue([
+        makeRow({ documentNumber: '22222222' }),
+        makeRow({ documentNumber: '55555555' }),
+      ]);
+      arrangeMixedFile();
+
+      const { summary } = await useCase.execute(MOCK_FILE, 'CG001');
+
+      expect(summary).toEqual({
+        totalRows: 2,
+        saved: 2,
+        rejected: 0,
+        rejectedByCode: {},
+      });
+    });
+
+    it('should not count a row saved with warnings as rejected', async () => {
+      excelReader.read.mockResolvedValue([makeRow({ documentNumber: '22222222' })]);
+      hallRepo.findByLocalId.mockResolvedValue(null);
+      childRepo.findByDocumentNumber.mockResolvedValue(null);
+      childRepo.upsertByDni.mockResolvedValue(makeExistingChild({ communityHallId: null }));
+
+      const { summary } = await useCase.execute(MOCK_FILE, 'CG001');
+
+      expect(summary).toEqual({
+        totalRows: 1,
+        saved: 1,
+        rejected: 0,
+        rejectedByCode: {},
+      });
+    });
+
+    it('should count a row that fails unexpectedly as rejected with PROCESSING_ERROR', async () => {
+      excelReader.read.mockResolvedValue([
+        makeRow({ documentNumber: '22222222' }),
+        makeRow({ documentNumber: '55555555' }),
+      ]);
+      arrangeMixedFile();
+      childRepo.upsertByDni
+        .mockRejectedValueOnce(new Error('db down'))
+        .mockResolvedValueOnce(makeExistingChild());
+
+      const { summary } = await useCase.execute(MOCK_FILE, 'CG001');
+
+      expect(summary).toEqual({
+        totalRows: 2,
+        saved: 1,
+        rejected: 1,
+        rejectedByCode: { PROCESSING_ERROR: 1 },
+      });
+    });
+
+    it('should return an all-zero summary for a file without rows of the committee', async () => {
+      excelReader.read.mockResolvedValue([]);
+
+      const { summary, children } = await useCase.execute(MOCK_FILE, 'CG001');
+
+      expect(summary).toEqual({
+        totalRows: 0,
+        saved: 0,
+        rejected: 0,
+        rejectedByCode: {},
+      });
+      expect(children).toEqual([]);
     });
   });
 

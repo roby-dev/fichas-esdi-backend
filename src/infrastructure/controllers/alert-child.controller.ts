@@ -21,6 +21,7 @@ import {
 } from '@nestjs/swagger';
 import { BulkUpdateDto } from 'src/application/dtos/alert-child/bulk-update.dto';
 import { UpdateChildrenFromExcelUseCase } from 'src/application/use-cases/alert-child/update-children-from-excel.use-case';
+import type { ExcelImportSummary } from 'src/application/interfaces/excel-import-result.interface';
 import { AlertChildResponseDto } from 'src/application/dtos/alert-child/alert-child-response.dto';
 import { AlertChildService } from 'src/application/services/alert-child.service';
 import { CommitteeScopeService } from 'src/application/services/committee-scope.service';
@@ -48,7 +49,12 @@ export class AlertChildController {
     @Body() dto: Omit<BulkUpdateDto, 'file'>,
     @UploadedFile() file: Express.Multer.File,
     @CurrentUserRoles() roles: string[],
-  ): Promise<{ ok: boolean; message: string; data: ChildResponseDto[] }> {
+  ): Promise<{
+    ok: boolean;
+    message: string;
+    data: ChildResponseDto[];
+    summary: ExcelImportSummary;
+  }> {
     await this.scope.ensureCanAccessCommitteeCode(dto.committeeId, roles);
 
     if (!file) {
@@ -66,15 +72,14 @@ export class AlertChildController {
       );
     }
 
-    const children = await this.updateChildrenFromExcelUseCase.execute(
-      file,
-      dto.committeeId,
-    );
+    const { children, summary } =
+      await this.updateChildrenFromExcelUseCase.execute(file, dto.committeeId);
 
     return {
       ok: true,
       message: 'Niños actualizados correctamente',
       data: children.map(ChildResponseDto.fromDomain),
+      summary,
     };
   }
 

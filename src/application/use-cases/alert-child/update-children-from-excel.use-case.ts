@@ -36,6 +36,10 @@ import { parseDdMmYyyyToUtcDate } from 'src/common/utils/functions';
 import { normalizeDni } from 'src/common/utils/dni';
 import { RequestUserContext } from 'src/common/contexts/user-context.service';
 import { ChildExcelRow } from 'src/application/interfaces/child-excel-row.interface';
+import type {
+  ExcelImportResult,
+  ImportRejectionCode,
+} from 'src/application/interfaces/excel-import-result.interface';
 import {
   AuditRecordInput,
   AuditService,
@@ -68,16 +72,21 @@ export class UpdateChildrenFromExcelUseCase {
   async execute(
     file: Express.Multer.File,
     committeeId: string,
-  ): Promise<Child[]> {
+  ): Promise<ExcelImportResult> {
     const rows = await this.childExcelReader.read(file, committeeId);
     const now = new Date();
     const importBatchRef = file.originalname;
     const results: Child[] = [];
     const auditInputs: AuditRecordInput[] = [];
+    const rejectedByCode: Partial<Record<ImportRejectionCode, number>> = {};
+    const countRejection = (code: ImportRejectionCode) => {
+      rejectedByCode[code] = (rejectedByCode[code] ?? 0) + 1;
+    };
 
     for (const row of rows) {
+      const savedBefore = results.length;
       try {
-        await this.processRow(
+        const rejection = await this.processRow(
           row,
           committeeId,
           now,
@@ -85,11 +94,13 @@ export class UpdateChildrenFromExcelUseCase {
           results,
           auditInputs,
         );
+        if (rejection) countRejection(rejection);
       } catch (error) {
         this.logger.error(
           `Unhandled error processing row DNI=${row.documentNumber}`,
           error?.stack,
         );
+        if (results.length === savedBefore) countRejection('PROCESSING_ERROR');
       }
     }
 
@@ -98,7 +109,19 @@ export class UpdateChildrenFromExcelUseCase {
       await this.auditService.recordMany(auditInputs);
     }
 
-    return results;
+    const rejected = Object.values(rejectedByCode).reduce(
+      (sum, count) => sum + (count ?? 0),
+      0,
+    );
+    return {
+      children: results,
+      summary: {
+        totalRows: rows.length,
+        saved: results.length,
+        rejected,
+        rejectedByCode,
+      },
+    };
   }
 
   // ── Private helpers ────────────────────────────────────────────────────────
@@ -110,7 +133,7 @@ export class UpdateChildrenFromExcelUseCase {
     importBatchRef: string,
     results: Child[],
     auditInputs: AuditRecordInput[],
-  ): Promise<void> {
+  ): Promise<ImportErrorCode | null> {
     const errorLogs: ImportErrorLog[] = [];
 
     // 1. Normalize DNI — invalid rows are excluded from save
@@ -137,7 +160,7 @@ export class UpdateChildrenFromExcelUseCase {
         importBatchRef,
         auditInputs,
       );
-      return;
+      return 'INVALID_DNI';
     }
 
     // 2. Resolve community hall by localId
@@ -203,7 +226,7 @@ export class UpdateChildrenFromExcelUseCase {
           importBatchRef,
           auditInputs,
         );
-        return;
+        return 'HALL_COMMITTEE_MISMATCH';
       }
     }
 
@@ -364,6 +387,7 @@ export class UpdateChildrenFromExcelUseCase {
           : {}),
       },
     });
+    return null;
   }
 
   /**

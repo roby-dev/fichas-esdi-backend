@@ -123,3 +123,26 @@ anomalies occur across different import batches.
 - WHEN both complete
 - THEN two separate `import_error_logs` entries SHALL exist with distinct `loggedAt` values and `importBatchRef`
 - AND neither entry SHALL be updated or merged
+
+### Requirement: Import Summary In The Bulk Update Response
+
+`POST /alert-child/bulk-update` MUST return, next to the existing `ok`, `message` and `data` fields,
+a `summary` object so the caller can tell how many rows were rejected without reading the log.
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `totalRows` | number | Rows of the imported committee read from the file |
+| `saved` | number | Rows whose child was created or updated (rows saved with warnings included) |
+| `rejected` | number | Rows excluded from save; `saved + rejected = totalRows` |
+| `rejectedByCode` | object | Rejected rows per code; only codes with at least one row appear |
+
+A row counts as rejected only when it is excluded from save: `INVALID_DNI`, `HALL_COMMITTEE_MISMATCH`,
+or `PROCESSING_ERROR` (an unexpected failure that persisted nothing for that row; it is not an
+`import_error_logs` code and leaves no log entry). A row saved with `UNKNOWN_COMMUNITY_HALL`,
+`UNRESOLVED_COMMITTEE_CODE` or `COMMITTEE_DETECTION_SKIPPED` is saved, not rejected.
+
+#### Scenario: Mixed file reports saved and rejected rows
+
+- GIVEN a file of 5 rows: 2 valid, 1 with an invalid DNI, 2 whose hall belongs to another committee
+- WHEN the import completes
+- THEN `summary` SHALL equal `{ totalRows: 5, saved: 2, rejected: 3, rejectedByCode: { INVALID_DNI: 1, HALL_COMMITTEE_MISMATCH: 2 } }`
