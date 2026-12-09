@@ -5,10 +5,10 @@ export class AuditEventResponseDto {
   @ApiProperty()
   id: string;
 
-  @ApiProperty({ example: 'alert-child.update' })
+  @ApiProperty({ example: 'child.update' })
   action: string;
 
-  @ApiProperty({ example: 'AlertChild' })
+  @ApiProperty({ example: 'Child' })
   entityType: string;
 
   @ApiProperty()

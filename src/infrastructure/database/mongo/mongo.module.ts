@@ -12,7 +12,6 @@ import {
 } from './schemas/committee-membership.schema';
 import { Child, ChildSchema } from './schemas/child.schema';
 import { User, UserSchema } from './schemas/user.schema';
-import { AlertChild, AlertChildSchema } from './schemas/alert-child.schema';
 import { AuditEvent, AuditEventSchema } from './schemas/audit-event.schema';
 import {
   ChildHistory,
@@ -48,7 +47,6 @@ import {
 } from './schemas/caregiver-attendance-event.schema';
 
 import {
-  ALERT_CHILD_REPOSITORY,
   AUDIT_EVENT_REPOSITORY,
   CAREGIVER_ATTENDANCE_EVENT_REPOSITORY,
   CAREGIVER_ATTENDANCE_EXCEPTION_REPOSITORY,
@@ -71,7 +69,6 @@ import { CommunityHallMongoRepository } from './repositories/community-hall-mong
 import { CommitteeMembershipMongoRepository } from './repositories/committee-membership-mongo.repository';
 import { ChildMongoRepository } from './repositories/child-mongo.repository';
 import { UserMongoRepository } from './repositories/user-mongo.repository';
-import { AlertChildMongoRepository } from './repositories/alert-child-monto.repository';
 import { Session, SessionSchema } from './schemas/session.schema';
 import { SessionMongoRepository } from './repositories/session-mongo.repository';
 import { Committee, CommitteeSchema } from './schemas/committee.schema';
@@ -94,7 +91,6 @@ import { CaregiverAttendanceEventMongoRepository } from './repositories/caregive
       { name: CommitteeMembership.name, schema: CommitteeMembershipSchema },
       { name: Child.name, schema: ChildSchema },
       { name: User.name, schema: UserSchema },
-      { name: AlertChild.name, schema: AlertChildSchema },
       { name: Session.name, schema: SessionSchema },
       { name: Committee.name, schema: CommitteeSchema },
       { name: AuditEvent.name, schema: AuditEventSchema },
@@ -143,10 +139,6 @@ import { CaregiverAttendanceEventMongoRepository } from './repositories/caregive
     {
       provide: USER_REPOSITORY,
       useClass: UserMongoRepository,
-    },
-    {
-      provide: ALERT_CHILD_REPOSITORY,
-      useClass: AlertChildMongoRepository,
     },
     {
       provide: SESSION_REPOSITORY,
@@ -199,7 +191,6 @@ import { CaregiverAttendanceEventMongoRepository } from './repositories/caregive
     COMMITTEE_MEMBERSHIP_REPOSITORY,
     CHILD_REPOSITORY,
     USER_REPOSITORY,
-    ALERT_CHILD_REPOSITORY,
     SESSION_REPOSITORY,
     COMMITTEE_REPOSITORY,
     AUDIT_EVENT_REPOSITORY,

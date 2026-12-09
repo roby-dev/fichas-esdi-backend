@@ -1,4 +1,4 @@
-import { AlertChildService } from './alert-child.service';
+import { ChildAlertSignalService } from './child-alert-signal.service';
 import { CommitteeScopeService } from './committee-scope.service';
 import type { ChildRepository } from 'src/domain/repositories/child.repository';
 import type { CommunityHallRepository } from 'src/domain/repositories/community-hall.repository';
@@ -10,7 +10,7 @@ import { Committee } from 'src/domain/entities/committee.entity';
 import { CommitteeMembership } from 'src/domain/entities/committee-membership.entity';
 import { NotFoundException } from 'src/domain/exceptions';
 
-describe('AlertChildService — committee-membership authorization', () => {
+describe('ChildAlertSignalService — committee-membership authorization', () => {
   const USER: string[] = ['user'];
   const ADMIN: string[] = ['admin'];
 
@@ -41,7 +41,7 @@ describe('AlertChildService — committee-membership authorization', () => {
   const childA = buildChild('child-A', 'C-001');
   const childB = buildChild('child-B', 'C-002');
 
-  let service: AlertChildService;
+  let service: ChildAlertSignalService;
   let childRepo: jest.Mocked<ChildRepository>;
 
   const build = (memberOf: string[]) => {
@@ -91,7 +91,7 @@ describe('AlertChildService — committee-membership authorization', () => {
       committeeRepo,
       membershipRepo,
     );
-    service = new AlertChildService(childRepo, scope);
+    service = new ChildAlertSignalService(childRepo, scope);
   };
 
   describe('findAllByCurrentUser', () => {

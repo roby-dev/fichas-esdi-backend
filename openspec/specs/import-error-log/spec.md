@@ -126,7 +126,7 @@ anomalies occur across different import batches.
 
 ### Requirement: Import Summary In The Bulk Update Response
 
-`POST /alert-child/bulk-update` MUST return, next to the existing `ok`, `message` and `data` fields,
+`POST /children/import-excel` MUST return, next to the existing `ok`, `message` and `data` fields,
 a `summary` object so the caller can tell how many rows were rejected without reading the log.
 
 | Field | Type | Meaning |

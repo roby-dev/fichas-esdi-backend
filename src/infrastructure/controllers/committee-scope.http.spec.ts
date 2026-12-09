@@ -8,7 +8,6 @@ import { DatabaseModule } from 'src/infrastructure/database/database.module';
 import { ChildModule } from 'src/infrastructure/modules/child.module';
 import { CommitteeModule } from 'src/infrastructure/modules/committee.module';
 import { CommunityHallmodule } from 'src/infrastructure/modules/community-hall.module';
-import { AlertChildModule } from 'src/infrastructure/modules/alert-child.module';
 import { HttpExceptionFilter } from 'src/infrastructure/filters/http-exception.filter';
 import {
   AUDIT_EVENT_REPOSITORY,
@@ -167,7 +166,6 @@ describe('Committee scope over HTTP with real DI, guards and exception filter', 
         ChildModule,
         CommitteeModule,
         CommunityHallmodule,
-        AlertChildModule,
       ],
     })
       .overrideModule(MongoModule)
@@ -252,7 +250,7 @@ describe('Committee scope over HTTP with real DI, guards and exception filter', 
     for (const id of children.map((c) => c.id)) {
       expect((await http().get(`/children/${id}`).set(headers)).status).toBe(404);
     }
-    expect((await http().get('/alert-child').set(headers)).body).toEqual([]);
+    expect((await http().get('/children/alert-signals').set(headers)).body).toEqual([]);
   });
 
   it('keeps full access for admins', async () => {
@@ -262,7 +260,7 @@ describe('Committee scope over HTTP with real DI, guards and exception filter', 
       expect((await http().get(`/children/${id}`).set(headers)).status).toBe(200);
     }
     expect((await http().delete(`/children/${CHILD_B}`).set(headers)).status).toBe(204);
-    expect((await http().get('/alert-child').set(headers)).body).toHaveLength(5);
+    expect((await http().get('/children/alert-signals').set(headers)).body).toHaveLength(5);
     expect((await http().get(`/committees/${COMMITTEE_B}`).set(headers)).status).toBe(200);
     expect((await http().get(`/community-halls/${HALL_B}`).set(headers)).status).toBe(200);
   });
@@ -279,7 +277,7 @@ describe('Committee scope over HTTP with real DI, guards and exception filter', 
     );
   });
 
-  it('scopes committee, hall and alert-child reads and answers 404 instead of 401', async () => {
+  it('scopes committee, hall and alert-signal reads and answers 404 instead of 401', async () => {
     const headers = as(['user']);
     const get = (path: string) => http().get(path).set(headers);
 
@@ -294,8 +292,8 @@ describe('Committee scope over HTTP with real DI, guards and exception filter', 
     expect((await get(`/community-halls/by-committee/${COMMITTEE_B}`)).status).toBe(404);
     expect((await get(`/children/by-committee/${COMMITTEE_A}`)).status).toBe(200);
     expect((await get(`/children/by-committee/${COMMITTEE_B}`)).status).toBe(404);
-    expect((await get('/alert-child/committee/C-001')).status).toBe(200);
-    expect((await get('/alert-child/committee/C-002')).status).toBe(404);
-    expect((await get('/alert-child/committee/UNKNOWN')).status).toBe(404);
+    expect((await get('/children/alert-signals/committee/C-001')).status).toBe(200);
+    expect((await get('/children/alert-signals/committee/C-002')).status).toBe(404);
+    expect((await get('/children/alert-signals/committee/UNKNOWN')).status).toBe(404);
   });
 });

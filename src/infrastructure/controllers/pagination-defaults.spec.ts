@@ -69,7 +69,12 @@ describe('List endpoints without an explicit limit', () => {
 
   it('lists all children of the current user', async () => {
     const service = { findAllByCurrentUser: jest.fn().mockResolvedValue([]) };
-    const controller = new ChildController(asService(service));
+    const controller = new ChildController(
+      asService(service),
+      asService({}),
+      asService({}),
+      asService({}),
+    );
 
     await controller.findAll(['user']);
     await controller.findAllByUser(['user']);

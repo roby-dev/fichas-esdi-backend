@@ -1,13 +1,14 @@
 import { NotFoundException } from '@nestjs/common';
-import { AlertChildController } from './alert-child.controller';
-import { AlertChildService } from 'src/application/services/alert-child.service';
+import { ChildController } from './child.controller';
+import { ChildService } from 'src/application/services/child.service';
+import { ChildAlertSignalService } from 'src/application/services/child-alert-signal.service';
 import { CommitteeScopeService } from 'src/application/services/committee-scope.service';
-import { UpdateChildrenFromExcelUseCase } from 'src/application/use-cases/alert-child/update-children-from-excel.use-case';
+import { UpdateChildrenFromExcelUseCase } from 'src/application/use-cases/child/update-children-from-excel.use-case';
 
 const XLSX_MIME =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-describe('AlertChildController — bulk update scope', () => {
+describe('ChildController — Excel import scope', () => {
   const file = {
     mimetype: XLSX_MIME,
     originalname: 'children.xlsx',
@@ -23,9 +24,10 @@ describe('AlertChildController — bulk update scope', () => {
     const scope = {
       ensureCanAccessCommitteeCode: jest.fn().mockResolvedValue(undefined),
     };
-    const controller = new AlertChildController(
+    const controller = new ChildController(
+      {} as ChildService,
+      {} as ChildAlertSignalService,
       useCase as unknown as UpdateChildrenFromExcelUseCase,
-      {} as AlertChildService,
       scope as unknown as CommitteeScopeService,
     );
     return { controller, useCase, scope };
@@ -34,7 +36,7 @@ describe('AlertChildController — bulk update scope', () => {
   it('checks access to the committee being imported before processing the file', async () => {
     const { controller, useCase, scope } = build();
 
-    await controller.bulkUpdateFromExcel({ committeeId: '315' }, file, ['user']);
+    await controller.importExcel({ committeeId: '315' }, file, ['user']);
 
     expect(scope.ensureCanAccessCommitteeCode).toHaveBeenCalledWith('315', [
       'user',
@@ -52,7 +54,7 @@ describe('AlertChildController — bulk update scope', () => {
     };
     useCase.execute.mockResolvedValue({ children: [], summary });
 
-    const response = await controller.bulkUpdateFromExcel(
+    const response = await controller.importExcel(
       { committeeId: '315' },
       file,
       ['user'],
@@ -73,7 +75,7 @@ describe('AlertChildController — bulk update scope', () => {
     );
 
     await expect(
-      controller.bulkUpdateFromExcel({ committeeId: '999' }, file, ['user']),
+      controller.importExcel({ committeeId: '999' }, file, ['user']),
     ).rejects.toBeInstanceOf(NotFoundException);
 
     expect(useCase.execute).not.toHaveBeenCalled();
@@ -83,7 +85,7 @@ describe('AlertChildController — bulk update scope', () => {
     const { controller, useCase } = build();
 
     await expect(
-      controller.bulkUpdateFromExcel(
+      controller.importExcel(
         { committeeId: '315' },
         undefined as unknown as Express.Multer.File,
         ['user'],

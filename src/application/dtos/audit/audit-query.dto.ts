@@ -16,7 +16,7 @@ export class AuditQueryDto {
   @IsMongoId()
   actorUserId?: string;
 
-  @ApiPropertyOptional({ example: 'AlertChild' })
+  @ApiPropertyOptional({ example: 'Child' })
   @IsOptional()
   @IsString()
   entityType?: string;
@@ -26,7 +26,7 @@ export class AuditQueryDto {
   @IsString()
   entityId?: string;
 
-  @ApiPropertyOptional({ example: 'alert-child.update' })
+  @ApiPropertyOptional({ example: 'child.update' })
   @IsOptional()
   @IsString()
   action?: string;

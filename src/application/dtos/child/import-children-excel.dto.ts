@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty, isNotEmpty, IsString } from 'class-validator';
 
-export class BulkUpdateDto {
+export class ImportChildrenExcelDto {
   @ApiProperty({
     example: '315',
     type: 'string',

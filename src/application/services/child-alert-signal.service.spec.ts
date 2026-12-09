@@ -1,15 +1,15 @@
 /**
- * AlertChildService now reads from the unified `children` collection via
- * ChildRepository (not the frozen alert_children), and maps to the legacy
- * AlertChildResponseDto shape so the frontend keeps consuming /alert-child.
+ * ChildAlertSignalService now reads from the unified `children` collection via
+ * ChildRepository and maps to the
+ * ChildAlertSignalResponseDto shape served at /children/alert-signals.
  */
-import { AlertChildService } from './alert-child.service';
+import { ChildAlertSignalService } from './child-alert-signal.service';
 import { CommitteeScopeService } from './committee-scope.service';
 import type { ChildRepository } from 'src/domain/repositories/child.repository';
 import { Child } from 'src/domain/entities/child.entity';
 
-describe('AlertChildService (reads from children)', () => {
-  let service: AlertChildService;
+describe('ChildAlertSignalService (reads from children)', () => {
+  let service: ChildAlertSignalService;
   let childRepo: jest.Mocked<ChildRepository>;
 
   const formChild = Child.fromPrimitives({
@@ -33,7 +33,7 @@ describe('AlertChildService (reads from children)', () => {
       findAllByManagementCommitteCode: jest.fn().mockResolvedValue([formChild]),
     } as unknown as jest.Mocked<ChildRepository>;
 
-    service = new AlertChildService(childRepo, {
+    service = new ChildAlertSignalService(childRepo, {
       ensureCanAccessCommitteeCode: jest.fn(),
       getAccessibleCommitteeCodes: jest.fn().mockResolvedValue(null),
     } as unknown as CommitteeScopeService);
@@ -47,7 +47,7 @@ describe('AlertChildService (reads from children)', () => {
     );
   });
 
-  it('maps a form child to the alert-child shape, degrading Excel-only fields to ""', async () => {
+  it('maps a form child to the alert-signal shape, degrading Excel-only fields to ""', async () => {
     const [dto] = await service.findAllByCurrentUserAndCommitteeCode('C-001', ['admin']);
 
     expect(dto.fullName).toBe('ANA LOPEZ');

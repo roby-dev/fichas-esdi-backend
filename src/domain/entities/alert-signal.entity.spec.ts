@@ -1,37 +1,7 @@
-import { AlertChild } from './alert-child.entity';
-import { AlertSignalInterface } from './alert-signal.entity';
-import { CommunityHall } from './community-hall.entity';
-import { User } from './user.entity';
+import { AlertSignal, AlertSignalInterface } from './alert-signal.entity';
 
-describe('AlertChild Entity - AlertSignals', () => {
-  const user = new User(
-    'rgersonzs95@gmail.com',
-    'asdsadsdadsad',
-    [],
-    '12345678',
-  );
-
-  const baseHall = new CommunityHall(
-    'HALL A',
-    'committee-id-123',
-    'hall-id-123',
-  );
-
-  const createAlertChild = (birthday: Date): AlertChild => {
-    return AlertChild.create(
-      '12345678',
-      'Juan Pérez',
-      'M',
-      'A123',
-      new Date('2024-01-01'),
-      birthday,
-      'Committee A',
-      'COM-A',
-      'HALL A',
-      baseHall.id!,
-      user.id!,
-    );
-  };
+describe('AlertSignal', () => {
+  const signalsFor = (birthday: Date) => new AlertSignal(birthday);
 
   const expectSameDate = (a: Date, b: Date) => {
     expect(a.toISOString()).toBe(b.toISOString());
@@ -42,8 +12,8 @@ describe('AlertChild Entity - AlertSignals', () => {
     let signals: AlertSignalInterface;
 
     beforeEach(() => {
-      const child = createAlertChild(birthday);
-      signals = child.alertSignals;
+      const alertSignal = signalsFor(birthday);
+      signals = alertSignal.alertSignals;
     });
 
     it('should correctly calculate twoMonthSignal = birthday + 3 months - 7 days', () => {
@@ -87,8 +57,8 @@ describe('AlertChild Entity - AlertSignals', () => {
 
     it('should correctly cap end-of-month days', () => {
       const endMonthBirthday = new Date(Date.UTC(2022, 0, 31)); // Jan 31
-      const child = createAlertChild(endMonthBirthday);
-      const signal = child.alertSignals.nineMonth; // +10 months
+      const alertSignal = signalsFor(endMonthBirthday);
+      const signal = alertSignal.alertSignals.nineMonth; // +10 months
       expect(signal.getUTCDate()).toBeLessThanOrEqual(31);
     });
   });
@@ -98,8 +68,8 @@ describe('AlertChild Entity - AlertSignals', () => {
     let signals: AlertSignalInterface;
 
     beforeEach(() => {
-      const child = createAlertChild(birthday);
-      signals = child.alertSignals;
+      const alertSignal = signalsFor(birthday);
+      signals = alertSignal.alertSignals;
     });
 
     it('should handle leap year birthday gracefully in non-leap years', () => {
@@ -118,15 +88,15 @@ describe('AlertChild Entity - AlertSignals', () => {
   describe('alertSignals - Different days of month', () => {
     it('should match the same day if it exists', () => {
       const birthday = new Date(Date.UTC(2022, 3, 15)); // April 15
-      const child = createAlertChild(birthday);
-      const twoMonth = child.alertSignals.twoMonth;
+      const alertSignal = signalsFor(birthday);
+      const twoMonth = alertSignal.alertSignals.twoMonth;
       expectSameDate(twoMonth, new Date(Date.UTC(2022, 6, 15))); // July 15
     });
 
     it('should clamp to end of month if day overflows', () => {
       const birthday = new Date(Date.UTC(2022, 0, 31)); // Jan 31
-      const child = createAlertChild(birthday);
-      const fourMonth = child.alertSignals.fourMonth;
+      const alertSignal = signalsFor(birthday);
+      const fourMonth = alertSignal.alertSignals.fourMonth;
       expectSameDate(fourMonth, new Date(Date.UTC(2022, 5, 30))); // June 30 (no 31)
     });
   });
