@@ -23,16 +23,9 @@ import { ChildResponseDto } from 'src/application/dtos/child/child-response.dto'
 import { UserWithChildrenDto } from 'src/application/dtos/child/user-with-children.dto';
 import { ChildService } from 'src/application/services/child.service';
 import { ValidateObjectIdPipe } from 'src/common/pipes/validate-obect-id.pipe';
-import { CurrentUser } from 'src/common/decorators/user.decorator';
+import { CurrentUserRoles } from 'src/common/decorators/user.decorator';
 import { Roles } from '../guards/roles.decorator';
 import { RolesGuard } from '../guards/roles.guard';
-
-interface AuthenticatedUser {
-  roles?: string[];
-}
-
-const rolesOf = (user: AuthenticatedUser | undefined): string[] =>
-  user?.roles ?? [];
 
 @ApiTags('children')
 @Controller('children')
@@ -46,9 +39,9 @@ export class ChildController {
   @ApiResponse({ status: 201, type: ChildResponseDto })
   async create(
     @Body() dto: CreateChildDto,
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUserRoles() roles: string[],
   ): Promise<ChildResponseDto> {
-    return this.service.create(dto, rolesOf(user));
+    return this.service.create(dto, roles);
   }
 
   @Get()
@@ -85,9 +78,9 @@ export class ChildController {
   @ApiResponse({ status: 200, type: [ChildResponseDto] })
   async findAllByCommittee(
     @Param('id', ValidateObjectIdPipe) id: string,
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUserRoles() roles: string[],
   ): Promise<ChildResponseDto[]> {
-    return this.service.findAllByCommittee(id, rolesOf(user));
+    return this.service.findAllByCommittee(id, roles);
   }
 
   @Get(':id')
@@ -95,9 +88,9 @@ export class ChildController {
   @ApiResponse({ status: 200, type: ChildResponseDto })
   async findById(
     @Param('id', ValidateObjectIdPipe) id: string,
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUserRoles() roles: string[],
   ): Promise<ChildResponseDto> {
-    return this.service.findById(id, rolesOf(user));
+    return this.service.findById(id, roles);
   }
 
   @Patch(':id')
@@ -106,9 +99,9 @@ export class ChildController {
   async update(
     @Param('id', ValidateObjectIdPipe) id: string,
     @Body() dto: UpdateChildDto,
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUserRoles() roles: string[],
   ): Promise<ChildResponseDto> {
-    return this.service.update(id, dto, rolesOf(user));
+    return this.service.update(id, dto, roles);
   }
 
   @Delete(':id')
@@ -116,8 +109,8 @@ export class ChildController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(
     @Param('id', ValidateObjectIdPipe) id: string,
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUserRoles() roles: string[],
   ): Promise<void> {
-    await this.service.delete(id, rolesOf(user));
+    await this.service.delete(id, roles);
   }
 }

@@ -19,6 +19,7 @@ import {
 import { ValidateObjectIdPipe } from 'src/common/pipes/validate-obect-id.pipe';
 import { RolesGuard } from '../guards/roles.guard';
 import { Roles } from '../guards/roles.decorator';
+import { CurrentUserRoles } from 'src/common/decorators/user.decorator';
 import { CommitteeService } from 'src/application/services/committee.service';
 import { CommitteeResponseDto } from 'src/application/dtos/committee/committee-response.dto';
 import { CreateUpdateCommitteeDto } from 'src/application/dtos/committee/create-update-committee.dto';
@@ -30,6 +31,8 @@ export class CommitteeController {
 
   @Post()
   @ApiBearerAuth('access-token')
+  @UseGuards(RolesGuard)
+  @Roles(['admin'])
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Crear un nuevo comité de gestión' })
   @ApiResponse({ status: 201, type: CommitteeResponseDto })
@@ -58,12 +61,15 @@ export class CommitteeController {
   @ApiResponse({ status: 200, type: CommitteeResponseDto })
   async findOne(
     @Param('id', ValidateObjectIdPipe) id: string,
+    @CurrentUserRoles() roles: string[],
   ): Promise<CommitteeResponseDto> {
-    return await this.service.findById(id);
+    return await this.service.findById(id, roles);
   }
 
   @Patch(':id')
   @ApiBearerAuth('access-token')
+  @UseGuards(RolesGuard)
+  @Roles(['admin'])
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Actualizar un comité de gestión' })
   @ApiResponse({ status: 201, type: CommitteeResponseDto })

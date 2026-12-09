@@ -21,6 +21,7 @@ import { CommunityHallService } from 'src/application/services/community-hall.se
 import { ValidateObjectIdPipe } from 'src/common/pipes/validate-obect-id.pipe';
 import { RolesGuard } from '../guards/roles.guard';
 import { Roles } from '../guards/roles.decorator';
+import { CurrentUserRoles } from 'src/common/decorators/user.decorator';
 
 @ApiTags('community-halls')
 @Controller('community-halls')
@@ -57,8 +58,9 @@ export class CommunityHallController {
   @ApiResponse({ status: 200, type: CommunityHallResponseDto })
   async findOne(
     @Param('id', ValidateObjectIdPipe) id: string,
+    @CurrentUserRoles() roles: string[],
   ): Promise<CommunityHallResponseDto> {
-    return await this.service.findById(id);
+    return await this.service.findById(id, roles);
   }
 
   @Get('by-committee/:id')
@@ -69,11 +71,13 @@ export class CommunityHallController {
   @ApiResponse({ status: 200, type: [CommunityHallResponseDto] })
   async findAllByCommittee(
     @Param('id', ValidateObjectIdPipe) id: string,
+    @CurrentUserRoles() roles: string[],
     @Query('limit') limit = '10',
     @Query('offset') offset = '0',
   ): Promise<CommunityHallResponseDto[]> {
     return await this.service.findAllByCommitteeRef(
       id,
+      roles,
       Number(limit),
       Number(offset),
     );

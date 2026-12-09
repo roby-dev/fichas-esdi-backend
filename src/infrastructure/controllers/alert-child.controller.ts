@@ -23,6 +23,7 @@ import { BulkUpdateDto } from 'src/application/dtos/alert-child/bulk-update.dto'
 import { UpdateChildrenFromExcelUseCase } from 'src/application/use-cases/alert-child/update-children-from-excel.use-case';
 import { AlertChildResponseDto } from 'src/application/dtos/alert-child/alert-child-response.dto';
 import { AlertChildService } from 'src/application/services/alert-child.service';
+import { CurrentUserRoles } from 'src/common/decorators/user.decorator';
 import { ChildResponseDto } from 'src/application/dtos/child/child-response.dto';
 
 @ApiTags('alert-child')
@@ -76,8 +77,10 @@ export class AlertChildController {
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Obtener niños por usuario logeado' })
   @ApiResponse({ status: 200, type: [AlertChildResponseDto] })
-  async findAllByUser(): Promise<AlertChildResponseDto[]> {
-    return await this.service.findAllByCurrentUser();
+  async findAllByUser(
+    @CurrentUserRoles() roles: string[],
+  ): Promise<AlertChildResponseDto[]> {
+    return await this.service.findAllByCurrentUser(roles);
   }
 
   @Get('committee/:committeeCode')
@@ -86,7 +89,11 @@ export class AlertChildController {
   @ApiResponse({ status: 200, type: [AlertChildResponseDto] })
   async findAllByUserAndCommittee(
     @Param('committeeCode') committeeCode: string,
+    @CurrentUserRoles() roles: string[],
   ): Promise<AlertChildResponseDto[]> {
-    return await this.service.findAllByCurrentUserAndCommitteeCode(committeeCode);
+    return await this.service.findAllByCurrentUserAndCommitteeCode(
+      committeeCode,
+      roles,
+    );
   }
 }

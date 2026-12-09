@@ -3,6 +3,7 @@ import { NotFoundException } from 'src/domain/exceptions';
 import { COMMITTEE_REPOSITORY } from 'src/domain/constants/tokens';
 import { Committee } from 'src/domain/entities/committee.entity';
 import type { CommitteeRepository } from 'src/domain/repositories/committee.repository';
+import { CommitteeScopeService } from './committee-scope.service';
 import { CreateUpdateCommitteeDto } from '../dtos/committee/create-update-committee.dto';
 import { CommitteeResponseDto } from '../dtos/committee/committee-response.dto';
 
@@ -11,6 +12,7 @@ export class CommitteeService {
   constructor(
     @Inject(COMMITTEE_REPOSITORY)
     private readonly committeeRepository: CommitteeRepository,
+    private readonly scope: CommitteeScopeService,
   ) {}
 
   async create(dto: CreateUpdateCommitteeDto): Promise<CommitteeResponseDto> {
@@ -24,7 +26,8 @@ export class CommitteeService {
     return entities.map(CommitteeResponseDto.fromDomain);
   }
 
-  async findById(id: string): Promise<CommitteeResponseDto> {
+  async findById(id: string, roles: string[]): Promise<CommitteeResponseDto> {
+    await this.scope.ensureCanAccessCommittee(id, roles);
     const entity = await this.committeeRepository.findById(id);
     if (!entity) {
       throw new NotFoundException(`No existe un comité con id ${id}`);

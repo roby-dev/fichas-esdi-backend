@@ -4,6 +4,7 @@
  * AlertChildResponseDto shape so the frontend keeps consuming /alert-child.
  */
 import { AlertChildService } from './alert-child.service';
+import { CommitteeScopeService } from './committee-scope.service';
 import type { ChildRepository } from 'src/domain/repositories/child.repository';
 import { Child } from 'src/domain/entities/child.entity';
 
@@ -32,11 +33,14 @@ describe('AlertChildService (reads from children)', () => {
       findAllByManagementCommitteCode: jest.fn().mockResolvedValue([formChild]),
     } as unknown as jest.Mocked<ChildRepository>;
 
-    service = new AlertChildService(childRepo);
+    service = new AlertChildService(childRepo, {
+      ensureCanAccessCommitteeCode: jest.fn(),
+      getAccessibleCommitteeCodes: jest.fn().mockResolvedValue(null),
+    } as unknown as CommitteeScopeService);
   });
 
   it('findAllByCurrentUserAndCommitteeCode queries by management committee code', async () => {
-    await service.findAllByCurrentUserAndCommitteeCode('C-001');
+    await service.findAllByCurrentUserAndCommitteeCode('C-001', ['admin']);
 
     expect(childRepo.findAllByManagementCommitteCode).toHaveBeenCalledWith(
       'C-001',
@@ -44,7 +48,7 @@ describe('AlertChildService (reads from children)', () => {
   });
 
   it('maps a form child to the alert-child shape, degrading Excel-only fields to ""', async () => {
-    const [dto] = await service.findAllByCurrentUserAndCommitteeCode('C-001');
+    const [dto] = await service.findAllByCurrentUserAndCommitteeCode('C-001', ['admin']);
 
     expect(dto.fullName).toBe('ANA LOPEZ');
     expect(dto.communityHallName).toBe('Salón A');
@@ -57,7 +61,7 @@ describe('AlertChildService (reads from children)', () => {
   });
 
   it('findAllByCurrentUser reads the full unpaginated roster', async () => {
-    await service.findAllByCurrentUser();
+    await service.findAllByCurrentUser(['admin']);
 
     expect(childRepo.findAllUnpaginated).toHaveBeenCalledTimes(1);
   });

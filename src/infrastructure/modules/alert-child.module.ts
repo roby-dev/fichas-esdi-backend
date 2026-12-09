@@ -6,6 +6,7 @@ import { UpdateChildrenFromExcelUseCase } from 'src/application/use-cases/alert-
 import { CHILD_EXCEL_READER } from 'src/domain/constants/tokens';
 import { XlsxChildExcelReader } from '../excel/child-excel.parser';
 import { AlertChildService } from 'src/application/services/alert-child.service';
+import { CommitteeScopeService } from 'src/application/services/committee-scope.service';
 import { ContextModule } from 'src/common/contexts/context.module';
 import { AuditModule } from './audit.module';
 
@@ -23,6 +24,7 @@ import { AuditModule } from './audit.module';
     },
     UpdateChildrenFromExcelUseCase,
     AlertChildService,
+    CommitteeScopeService,
   ],
   exports: [CHILD_EXCEL_READER],
 })

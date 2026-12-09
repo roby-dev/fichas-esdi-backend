@@ -69,6 +69,40 @@ export class CommitteeScopeService {
     }
   }
 
+  /**
+   * Verifica que el código de comité corresponda a un comité del usuario o que este sea administrador.
+   */
+  async ensureCanAccessCommitteeCode(
+    committeeCode: string,
+    roles: string[],
+  ): Promise<void> {
+    if (roles.includes('admin')) return;
+
+    const committee =
+      await this.committeeRepository.findByCommitteeId(committeeCode);
+    if (!committee?.id) {
+      throw new NotFoundException(
+        `No existe un comité con código ${committeeCode}`,
+      );
+    }
+    await this.ensureCanAccessCommittee(committee.id, roles);
+  }
+
+  /**
+   * Devuelve los códigos de los comités del usuario, o null si es administrador y puede ver todos.
+   */
+  async getAccessibleCommitteeCodes(roles: string[]): Promise<string[] | null> {
+    if (roles.includes('admin')) return null;
+
+    const assigned = await this.getAssignedCommitteeIds();
+    const committees = await Promise.all(
+      assigned.map((id) => this.committeeRepository.findById(id)),
+    );
+    return committees.flatMap((committee) =>
+      committee ? [committee.committeeId] : [],
+    );
+  }
+
   private async resolveChildCommitteeRef(
     child: Child,
   ): Promise<string | undefined> {
