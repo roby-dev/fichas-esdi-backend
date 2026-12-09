@@ -13,6 +13,7 @@ import { CaregiverHallAssignment } from 'src/domain/entities/caregiver-hall-assi
 import { CaregiverScheduleVersion } from 'src/domain/entities/caregiver-schedule-version.entity';
 import { CaregiverAttendanceRecord } from 'src/domain/entities/caregiver-attendance-record.entity';
 import { BadRequestException } from 'src/domain/exceptions';
+import { SelfServiceMarkDto } from '../dtos/caregiver-attendance/self-service-mark.dto';
 
 const CGV_ID = '000000000000000000000001';
 const HALL_ID = '00000000000000000000000a';
@@ -119,6 +120,24 @@ describe('CaregiverAttendanceMarkingService', () => {
   });
 
   describe('selfServiceMark', () => {
+    const setServerClock = (iso: string) =>
+      jest.useFakeTimers({
+        now: new Date(iso),
+        doNotFake: [
+          'nextTick',
+          'setImmediate',
+          'setTimeout',
+          'setInterval',
+          'clearTimeout',
+          'clearInterval',
+          'queueMicrotask',
+        ],
+      });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
     beforeEach(() => {
       caregiverRepo.findByIdentity.mockResolvedValue(activeCaregiver);
       assignmentRepo.findActiveByCaregiverAndDate.mockResolvedValue(
@@ -130,10 +149,9 @@ describe('CaregiverAttendanceMarkingService', () => {
     });
 
     it('creates an official mark when all conditions are met', async () => {
+      setServerClock('2025-01-06T08:05:00Z');
       const result = await service.selfServiceMark({
         documentNumber: '12345678',
-        localDate: '2025-01-06',
-        entryTime: '08:05',
       });
 
       expect(result.markKind).toBe('official');
@@ -142,6 +160,7 @@ describe('CaregiverAttendanceMarkingService', () => {
     });
 
     it('rejects retired caregivers and records an event', async () => {
+      setServerClock('2025-01-06T08:05:00Z');
       caregiverRepo.findByIdentity.mockResolvedValue(
         CaregiverMother.fromPrimitives({
           id: CGV_ID,
@@ -158,19 +177,16 @@ describe('CaregiverAttendanceMarkingService', () => {
       await expect(
         service.selfServiceMark({
           documentNumber: '12345678',
-          localDate: '2025-01-06',
-          entryTime: '08:05',
         }),
       ).rejects.toThrow(BadRequestException);
       expect(eventRepo.save).toHaveBeenCalled();
     });
 
     it('rejects out-of-window marks and records an event', async () => {
+      setServerClock('2025-01-06T08:35:00Z');
       await expect(
         service.selfServiceMark({
           documentNumber: '12345678',
-          localDate: '2025-01-06',
-          entryTime: '08:35',
         }),
       ).rejects.toThrow(BadRequestException);
       expect(attendanceRepo.save).not.toHaveBeenCalled();
@@ -178,17 +194,42 @@ describe('CaregiverAttendanceMarkingService', () => {
     });
 
     it('rejects duplicate official marks and records an event', async () => {
+      setServerClock('2025-01-06T08:05:00Z');
       attendanceRepo.existsOfficialMark.mockResolvedValue(true);
 
       await expect(
         service.selfServiceMark({
           documentNumber: '12345678',
-          localDate: '2025-01-06',
-          entryTime: '08:05',
         }),
       ).rejects.toThrow(BadRequestException);
       expect(attendanceRepo.save).not.toHaveBeenCalled();
       expect(eventRepo.save).toHaveBeenCalled();
+    });
+    it('ignores a client-supplied date and time and uses the server clock', async () => {
+      setServerClock('2025-01-06T08:05:00Z');
+      const tampered = {
+        documentNumber: '12345678',
+        localDate: '2020-01-01',
+        entryTime: '00:00',
+      } as unknown as SelfServiceMarkDto;
+
+      const result = await service.selfServiceMark(tampered);
+
+      expect(result.localDate).toBe('2025-01-06');
+      expect(result.entryTime).toBe('08:05');
+    });
+
+    it('rejects a client-supplied time even when it would fall inside the window', async () => {
+      setServerClock('2025-01-06T08:45:00Z');
+      const tampered = {
+        documentNumber: '12345678',
+        entryTime: '08:05',
+      } as unknown as SelfServiceMarkDto;
+
+      await expect(service.selfServiceMark(tampered)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(attendanceRepo.save).not.toHaveBeenCalled();
     });
   });
 

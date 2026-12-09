@@ -48,8 +48,8 @@ export class CaregiverAttendanceMarkingService {
   async selfServiceMark(dto: SelfServiceMarkDto): Promise<MarkResponseDto> {
     const documentType = (dto.documentType ?? 'DNI').trim().toUpperCase();
     const documentNumber = dto.documentNumber.trim();
-    const localDate = dto.localDate ?? this.nowLocalDate();
-    const entryTime = dto.entryTime ?? this.nowLocalTime();
+    const localDate = this.nowLocalDate();
+    const entryTime = this.nowLocalTime();
 
     const caregiver = await this.caregiverRepository.findByIdentity(
       documentType,
