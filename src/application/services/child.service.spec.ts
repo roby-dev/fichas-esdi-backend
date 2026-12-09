@@ -10,6 +10,7 @@ import { Committee } from 'src/domain/entities/committee.entity';
 import { ConflictException, NotFoundException } from 'src/domain/exceptions';
 import { CreateChildDto } from '../dtos/child/create-child.dto';
 import { AuditService } from './audit.service';
+import { CommitteeScopeService } from './committee-scope.service';
 
 describe('ChildService.create', () => {
   let service: ChildService;
@@ -120,6 +121,11 @@ describe('ChildService.create', () => {
       userRepo,
       userContext,
       auditService,
+      {
+        ensureCanAccessChild: jest.fn(),
+        ensureCanAccessHall: jest.fn(),
+        ensureCanAccessCommittee: jest.fn(),
+      } as unknown as CommitteeScopeService,
     );
   });
 
@@ -133,7 +139,7 @@ describe('ChildService.create', () => {
     });
 
     it('should denormalize hall name and committee code/name onto the saved child', async () => {
-      await service.create(mockDto);
+      await service.create(mockDto, ['admin']);
 
       const savedArg: Child = childRepo.save.mock.calls[0][0];
       expect(savedArg.communityHallName).toBe('Salón Comunal A');
@@ -142,7 +148,7 @@ describe('ChildService.create', () => {
     });
 
     it('should return a ChildResponseDto with the correct data', async () => {
-      const result = await service.create(mockDto);
+      const result = await service.create(mockDto, ['admin']);
 
       expect(result.id).toBe('childId-001');
       expect(result.documentNumber).toBe(mockDto.documentNumber);
@@ -151,7 +157,7 @@ describe('ChildService.create', () => {
     });
 
     it('should call childRepo.save with the child entity built from the DTO', async () => {
-      await service.create(mockDto);
+      await service.create(mockDto, ['admin']);
 
       expect(childRepo.save).toHaveBeenCalledTimes(1);
       expect(childRepo.save).toHaveBeenCalledWith(
@@ -164,13 +170,13 @@ describe('ChildService.create', () => {
     });
 
     it('should resolve the userId from userContext', async () => {
-      await service.create(mockDto);
+      await service.create(mockDto, ['admin']);
 
       expect(userContext.getUserId).toHaveBeenCalled();
     });
 
     it('should check duplicates using global document number (not scoped by hall)', async () => {
-      await service.create(mockDto);
+      await service.create(mockDto, ['admin']);
 
       // Phase 3: global DNI check
       expect(childRepo.findByDocumentNumber).toHaveBeenCalledWith(
@@ -183,7 +189,7 @@ describe('ChildService.create', () => {
     });
 
     it('should record an audit event for the creation with after snapshot and null before', async () => {
-      await service.create(mockDto);
+      await service.create(mockDto, ['admin']);
 
       expect(auditService.record).toHaveBeenCalledTimes(1);
       expect(auditService.record).toHaveBeenCalledWith(
@@ -208,22 +214,22 @@ describe('ChildService.create', () => {
     });
 
     it('should throw NotFoundException', async () => {
-      await expect(service.create(mockDto)).rejects.toThrow(NotFoundException);
+      await expect(service.create(mockDto, ['admin'])).rejects.toThrow(NotFoundException);
     });
 
     it('should include the hall ID in the error message', async () => {
-      await expect(service.create(mockDto)).rejects.toThrow(
+      await expect(service.create(mockDto, ['admin'])).rejects.toThrow(
         `No existe un local comunal con Id ${HALL_ID}`,
       );
     });
 
     it('should not attempt to save the child', async () => {
-      await expect(service.create(mockDto)).rejects.toThrow();
+      await expect(service.create(mockDto, ['admin'])).rejects.toThrow();
       expect(childRepo.save).not.toHaveBeenCalled();
     });
 
     it('should not record an audit event when validation fails', async () => {
-      await expect(service.create(mockDto)).rejects.toThrow();
+      await expect(service.create(mockDto, ['admin'])).rejects.toThrow();
       expect(auditService.record).not.toHaveBeenCalled();
     });
   });
@@ -247,22 +253,22 @@ describe('ChildService.create', () => {
     });
 
     it('should throw ConflictException', async () => {
-      await expect(service.create(mockDto)).rejects.toThrow(ConflictException);
+      await expect(service.create(mockDto, ['admin'])).rejects.toThrow(ConflictException);
     });
 
     it('should include the DNI in the error message', async () => {
-      await expect(service.create(mockDto)).rejects.toThrow(
+      await expect(service.create(mockDto, ['admin'])).rejects.toThrow(
         mockDto.documentNumber,
       );
     });
 
     it('should not attempt to save the child', async () => {
-      await expect(service.create(mockDto)).rejects.toThrow();
+      await expect(service.create(mockDto, ['admin'])).rejects.toThrow();
       expect(childRepo.save).not.toHaveBeenCalled();
     });
 
     it('should not record an audit event when a duplicate is detected', async () => {
-      await expect(service.create(mockDto)).rejects.toThrow();
+      await expect(service.create(mockDto, ['admin'])).rejects.toThrow();
       expect(auditService.record).not.toHaveBeenCalled();
     });
   });

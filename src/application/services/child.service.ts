@@ -20,6 +20,7 @@ import { ChildResponseDto } from '../dtos/child/child-response.dto';
 import { UserResponseDto } from '../dtos/user/user-response.dto';
 import { UserWithChildrenDto } from '../dtos/child/user-with-children.dto';
 import { AuditService } from './audit.service';
+import { CommitteeScopeService } from './committee-scope.service';
 
 const CHILD_ENTITY_TYPE = 'Child';
 
@@ -36,6 +37,7 @@ export class ChildService {
     private readonly userRepository: UserRepository,
     private readonly userContext: RequestUserContext,
     private readonly auditService: AuditService,
+    private readonly scope: CommitteeScopeService,
   ) {}
 
   /**
@@ -58,13 +60,17 @@ export class ChildService {
     };
   }
 
-  async create(dto: CreateChildDto): Promise<ChildResponseDto> {
+  async create(
+    dto: CreateChildDto,
+    roles: string[],
+  ): Promise<ChildResponseDto> {
     const hall = await this.hallRepository.findById(dto.communityHallId);
     if (!hall) {
       throw new NotFoundException(
         `No existe un local comunal con Id ${dto.communityHallId}`,
       );
     }
+    await this.scope.ensureCanAccessHall(dto.communityHallId, roles);
 
     // Global DNI check — a child's DNI is unique across all halls
     const normalizedDni = normalizeDni(dto.documentNumber) ?? dto.documentNumber;
@@ -106,11 +112,16 @@ export class ChildService {
     return ChildResponseDto.fromDomain(saved);
   }
 
-  async update(id: string, dto: UpdateChildDto): Promise<ChildResponseDto> {
+  async update(
+    id: string,
+    dto: UpdateChildDto,
+    roles: string[],
+  ): Promise<ChildResponseDto> {
     const existing = await this.childRepository.findById(id);
     if (!existing) {
       throw new NotFoundException(`No se encontró un niño con el ID ${id}`);
     }
+    await this.scope.ensureCanAccessChild(existing, roles);
 
     const before = existing.toPrimitives();
 
@@ -123,6 +134,7 @@ export class ChildService {
         `No existe un local comunal con Id ${dto.communityHallId}`,
       );
     }
+    await this.scope.ensureCanAccessHall(dto.communityHallId, roles);
     const derived = await this.resolveDerivedFields(hall);
 
     const fullName = `${dto.firstName.trim()} ${dto.lastName.trim()}`.trim();
@@ -152,11 +164,12 @@ export class ChildService {
     return ChildResponseDto.fromDomain(result);
   }
 
-  async delete(id: string): Promise<void> {
+  async delete(id: string, roles: string[]): Promise<void> {
     const exists = await this.childRepository.findById(id);
     if (!exists) {
       throw new NotFoundException(`No se encontró un niño con el ID ${id}`);
     }
+    await this.scope.ensureCanAccessChild(exists, roles);
 
     const before = exists.toPrimitives();
     await this.childRepository.delete(id);
@@ -170,11 +183,12 @@ export class ChildService {
     });
   }
 
-  async findById(id: string): Promise<ChildResponseDto> {
+  async findById(id: string, roles: string[]): Promise<ChildResponseDto> {
     const child = await this.childRepository.findById(id);
     if (!child) {
       throw new NotFoundException(`No se encontró un niño con el ID ${id}`);
     }
+    await this.scope.ensureCanAccessChild(child, roles);
     return ChildResponseDto.fromDomain(child);
   }
 
@@ -191,7 +205,11 @@ export class ChildService {
     return children.map(ChildResponseDto.fromDomain);
   }
 
-  async findAllByCommittee(committeeId: string): Promise<ChildResponseDto[]> {
+  async findAllByCommittee(
+    committeeId: string,
+    roles: string[],
+  ): Promise<ChildResponseDto[]> {
+    await this.scope.ensureCanAccessCommittee(committeeId, roles);
     const children = await this.childRepository.findAllByCommittee(committeeId);
     return children.map(ChildResponseDto.fromDomain);
   }

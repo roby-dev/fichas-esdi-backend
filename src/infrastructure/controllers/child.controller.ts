@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -22,6 +23,16 @@ import { ChildResponseDto } from 'src/application/dtos/child/child-response.dto'
 import { UserWithChildrenDto } from 'src/application/dtos/child/user-with-children.dto';
 import { ChildService } from 'src/application/services/child.service';
 import { ValidateObjectIdPipe } from 'src/common/pipes/validate-obect-id.pipe';
+import { CurrentUser } from 'src/common/decorators/user.decorator';
+import { Roles } from '../guards/roles.decorator';
+import { RolesGuard } from '../guards/roles.guard';
+
+interface AuthenticatedUser {
+  roles?: string[];
+}
+
+const rolesOf = (user: AuthenticatedUser | undefined): string[] =>
+  user?.roles ?? [];
 
 @ApiTags('children')
 @Controller('children')
@@ -33,8 +44,11 @@ export class ChildController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Crear un nuevo niño' })
   @ApiResponse({ status: 201, type: ChildResponseDto })
-  async create(@Body() dto: CreateChildDto): Promise<ChildResponseDto> {
-    return this.service.create(dto);
+  async create(
+    @Body() dto: CreateChildDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ChildResponseDto> {
+    return this.service.create(dto, rolesOf(user));
   }
 
   @Get()
@@ -58,6 +72,8 @@ export class ChildController {
   }
 
   @Get('grouped-by-user')
+  @UseGuards(RolesGuard)
+  @Roles(['admin'])
   @ApiOperation({ summary: 'Obtener todos los usuarios con sus niños registrados' })
   @ApiResponse({ status: 200, type: [UserWithChildrenDto] })
   async findGroupedByUser(): Promise<UserWithChildrenDto[]> {
@@ -69,8 +85,9 @@ export class ChildController {
   @ApiResponse({ status: 200, type: [ChildResponseDto] })
   async findAllByCommittee(
     @Param('id', ValidateObjectIdPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<ChildResponseDto[]> {
-    return this.service.findAllByCommittee(id);
+    return this.service.findAllByCommittee(id, rolesOf(user));
   }
 
   @Get(':id')
@@ -78,8 +95,9 @@ export class ChildController {
   @ApiResponse({ status: 200, type: ChildResponseDto })
   async findById(
     @Param('id', ValidateObjectIdPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<ChildResponseDto> {
-    return this.service.findById(id);
+    return this.service.findById(id, rolesOf(user));
   }
 
   @Patch(':id')
@@ -88,14 +106,18 @@ export class ChildController {
   async update(
     @Param('id', ValidateObjectIdPipe) id: string,
     @Body() dto: UpdateChildDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<ChildResponseDto> {
-    return this.service.update(id, dto);
+    return this.service.update(id, dto, rolesOf(user));
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Eliminar un niño' })
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(@Param('id', ValidateObjectIdPipe) id: string): Promise<void> {
-    await this.service.delete(id);
+  async delete(
+    @Param('id', ValidateObjectIdPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<void> {
+    await this.service.delete(id, rolesOf(user));
   }
 }

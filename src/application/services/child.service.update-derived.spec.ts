@@ -17,6 +17,7 @@ import { Committee } from 'src/domain/entities/committee.entity';
 import { NotFoundException } from 'src/domain/exceptions';
 import { UpdateChildDto } from '../dtos/child/update-child.dto';
 import { AuditService } from './audit.service';
+import { CommitteeScopeService } from './committee-scope.service';
 
 describe('ChildService.update — committee re-derivation', () => {
   let service: ChildService;
@@ -106,11 +107,16 @@ describe('ChildService.update — committee re-derivation', () => {
       userRepo,
       userContext,
       auditService,
+      {
+        ensureCanAccessChild: jest.fn(),
+        ensureCanAccessHall: jest.fn(),
+        ensureCanAccessCommittee: jest.fn(),
+      } as unknown as CommitteeScopeService,
     );
   });
 
   it('re-derives committee code/name from the NEW hall and persists them', async () => {
-    await service.update(CHILD_ID, dto);
+    await service.update(CHILD_ID, dto, ['admin']);
 
     const updatedArg: Child = childRepo.update.mock.calls[0][0];
     expect(updatedArg.communityHallId).toBe(NEW_HALL_ID);
@@ -120,7 +126,7 @@ describe('ChildService.update — committee re-derivation', () => {
   });
 
   it('recomputes fullName from the updated names', async () => {
-    await service.update(CHILD_ID, dto);
+    await service.update(CHILD_ID, dto, ['admin']);
 
     const updatedArg: Child = childRepo.update.mock.calls[0][0];
     expect(updatedArg.fullName).toBe('JUAN PEREZ');
@@ -129,7 +135,7 @@ describe('ChildService.update — committee re-derivation', () => {
   it('throws NotFoundException when the new hall does not exist', async () => {
     hallRepo.findById.mockResolvedValue(null);
 
-    await expect(service.update(CHILD_ID, dto)).rejects.toThrow(
+    await expect(service.update(CHILD_ID, dto, ['admin'])).rejects.toThrow(
       NotFoundException,
     );
     expect(childRepo.update).not.toHaveBeenCalled();

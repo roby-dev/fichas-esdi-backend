@@ -16,6 +16,7 @@ import { Committee } from 'src/domain/entities/committee.entity';
 import { ConflictException } from 'src/domain/exceptions';
 import { CreateChildDto } from '../dtos/child/create-child.dto';
 import { AuditService } from './audit.service';
+import { CommitteeScopeService } from './committee-scope.service';
 
 describe('ChildService.create — Phase 3 DNI behaviour', () => {
   let service: ChildService;
@@ -129,6 +130,11 @@ describe('ChildService.create — Phase 3 DNI behaviour', () => {
       userRepo,
       userContext,
       auditService,
+      {
+        ensureCanAccessChild: jest.fn(),
+        ensureCanAccessHall: jest.fn(),
+        ensureCanAccessCommittee: jest.fn(),
+      } as unknown as CommitteeScopeService,
     );
   });
 
@@ -138,7 +144,7 @@ describe('ChildService.create — Phase 3 DNI behaviour', () => {
       childRepo.findByDocumentNumber.mockResolvedValue(null);
       childRepo.save.mockResolvedValue(buildSavedChild());
 
-      await service.create(mockDto);
+      await service.create(mockDto, ['admin']);
 
       expect(childRepo.findByDocumentNumber).toHaveBeenCalledWith(
         mockDto.documentNumber,
@@ -160,7 +166,7 @@ describe('ChildService.create — Phase 3 DNI behaviour', () => {
       hallRepo.findById.mockResolvedValue(mockHall);
       childRepo.findByDocumentNumber.mockResolvedValue(existingInDifferentHall);
 
-      await expect(service.create(mockDto)).rejects.toThrow(ConflictException);
+      await expect(service.create(mockDto, ['admin'])).rejects.toThrow(ConflictException);
     });
 
     it('should NOT call the deprecated findByDocumentNumberAndCommunnityHallId', async () => {
@@ -168,7 +174,7 @@ describe('ChildService.create — Phase 3 DNI behaviour', () => {
       childRepo.findByDocumentNumber.mockResolvedValue(null);
       childRepo.save.mockResolvedValue(buildSavedChild());
 
-      await service.create(mockDto);
+      await service.create(mockDto, ['admin']);
 
       expect(
         childRepo.findByDocumentNumberAndCommunnityHallId,
@@ -182,7 +188,7 @@ describe('ChildService.create — Phase 3 DNI behaviour', () => {
       childRepo.findByDocumentNumber.mockResolvedValue(null);
       childRepo.save.mockResolvedValue(buildSavedChild());
 
-      await service.create(mockDto);
+      await service.create(mockDto, ['admin']);
 
       const savedArg: Child = childRepo.save.mock.calls[0][0];
       expect(savedArg.fullName).toBe('ROSA FLORES');
@@ -198,7 +204,7 @@ describe('ChildService.create — Phase 3 DNI behaviour', () => {
       childRepo.findByDocumentNumber.mockResolvedValue(null);
       childRepo.save.mockImplementation(async (c) => c);
 
-      await service.create(dto);
+      await service.create(dto, ['admin']);
 
       const savedArg: Child = childRepo.save.mock.calls[0][0];
       expect(savedArg.fullName).toBe('ROSA FLORES');
@@ -211,7 +217,7 @@ describe('ChildService.create — Phase 3 DNI behaviour', () => {
       childRepo.findByDocumentNumber.mockResolvedValue(null);
       childRepo.save.mockResolvedValue(buildSavedChild());
 
-      await service.create(mockDto);
+      await service.create(mockDto, ['admin']);
 
       const savedArg: Child = childRepo.save.mock.calls[0][0];
       expect(savedArg.birthdayImported).toBeNull();
@@ -222,7 +228,7 @@ describe('ChildService.create — Phase 3 DNI behaviour', () => {
       childRepo.findByDocumentNumber.mockResolvedValue(null);
       childRepo.save.mockResolvedValue(buildSavedChild());
 
-      await service.create(mockDto);
+      await service.create(mockDto, ['admin']);
 
       const savedArg: Child = childRepo.save.mock.calls[0][0];
       expect(savedArg.admissionDateImported).toBeNull();
