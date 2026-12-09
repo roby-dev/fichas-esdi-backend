@@ -752,6 +752,22 @@ describe('UpdateChildrenFromExcelUseCase', () => {
       expect(skipped!.metadata?.source).toBe('excel-import');
     });
 
+    it('should record the INVALID_DNI skip with the raw DNI, and "unknown" as entityId when the DNI is empty', async () => {
+      excelReader.read.mockResolvedValue([
+        makeRow({ documentNumber: 'INVALID' }),
+        makeRow({ documentNumber: '' }),
+      ]);
+
+      await useCase.execute(MOCK_FILE, 'CG001');
+
+      const skips = recordedAudits().filter((a) => a.action === 'child.skip');
+      expect(skips.map((a) => a.entityId)).toEqual(['INVALID', 'unknown']);
+      expect(skips.map((a) => a.after)).toEqual([
+        { documentNumber: 'INVALID', reason: 'INVALID_DNI', importBatchRef: 'import-2026.xlsx' },
+        { documentNumber: '', reason: 'INVALID_DNI', importBatchRef: 'import-2026.xlsx' },
+      ]);
+    });
+
     it('should record child.save-with-warnings for a row saved with unresolved references', async () => {
       const row = makeRow();
       excelReader.read.mockResolvedValue([row]);
