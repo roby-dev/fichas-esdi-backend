@@ -9,6 +9,7 @@ import {
   Post,
   Query,
   Req,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -19,6 +20,7 @@ import {
 import { Request } from 'express';
 import { Public } from '../guards/public.decorator';
 import { Roles } from '../guards/roles.decorator';
+import { RolesGuard } from '../guards/roles.guard';
 import { ValidateObjectIdPipe } from 'src/common/pipes/validate-obect-id.pipe';
 import { CaregiverMotherService } from 'src/application/services/caregiver-mother.service';
 import { CaregiverScheduleService } from 'src/application/services/caregiver-schedule.service';
@@ -52,6 +54,7 @@ interface RequestWithUser extends Request {
 @ApiTags('caregiver-attendance')
 @Controller('caregiver-attendance')
 @ApiBearerAuth('access-token')
+@UseGuards(RolesGuard)
 export class CaregiverAttendanceController {
   constructor(
     private readonly caregiverService: CaregiverMotherService,

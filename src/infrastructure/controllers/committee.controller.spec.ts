@@ -12,6 +12,7 @@ describe('CommitteeController — admin-only write endpoints', () => {
   ): ExecutionContext =>
     ({
       getHandler: () => handler,
+      getClass: () => CommitteeController,
       switchToHttp: () => ({
         getRequest: () => ({ user: { roles } }),
       }),

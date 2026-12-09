@@ -10,6 +10,7 @@ describe('ChildController — grouped-by-user access', () => {
   const contextFor = (roles: string[]): ExecutionContext =>
     ({
       getHandler: () => handler,
+      getClass: () => ChildController,
       switchToHttp: () => ({
         getRequest: () => ({ user: { roles } }),
       }),

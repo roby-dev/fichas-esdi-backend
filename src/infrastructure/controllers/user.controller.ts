@@ -39,6 +39,8 @@ export class UserController {
 
   @Patch(':id/roles')
   @ApiBearerAuth('access-token')
+  @UseGuards(RolesGuard)
+  @Roles(['admin'])
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: UserResponseDto })
   async assignRoles(
@@ -50,6 +52,8 @@ export class UserController {
 
   @Get()
   @ApiBearerAuth('access-token')
+  @UseGuards(RolesGuard)
+  @Roles(['admin'])
   @ApiOkResponse({ type: [UserResponseDto] })
   async findAll(): Promise<UserResponseDto[]> {
     return this.service.findAll();
@@ -57,6 +61,8 @@ export class UserController {
 
   @Get(':id')
   @ApiBearerAuth('access-token')
+  @UseGuards(RolesGuard)
+  @Roles(['admin'])
   @ApiOkResponse({ type: UserResponseDto })
   async findById(
     @Param('id', ValidateObjectIdPipe) id: string,
