@@ -43,6 +43,7 @@ import { MonthlyReportQueryDto } from 'src/application/dtos/caregiver-attendance
 import { MonthlyHallReportResponseDto } from 'src/application/dtos/caregiver-attendance/monthly-hall-report-response.dto';
 import { MonthlyCommitteeReportResponseDto } from 'src/application/dtos/caregiver-attendance/monthly-committee-report-response.dto';
 import { MarksQueryDto } from 'src/application/dtos/caregiver-attendance/marks-query.dto';
+import { DEFAULT_PAGE_LIMIT } from 'src/common/constants/pagination.constants';
 
 interface RequestWithUser extends Request {
   user: { sub: string; email: string; roles: string[] };
@@ -70,7 +71,7 @@ export class CaregiverAttendanceController {
   @ApiResponse({ status: 200, type: [CaregiverMotherResponseDto] })
   async findAll(
     @Req() req: RequestWithUser,
-    @Query('limit') limit = '10',
+    @Query('limit') limit = String(DEFAULT_PAGE_LIMIT),
     @Query('offset') offset = '0',
   ): Promise<CaregiverMotherResponseDto[]> {
     return this.caregiverService.findAll(

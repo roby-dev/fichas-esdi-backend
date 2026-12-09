@@ -26,6 +26,7 @@ import { ValidateObjectIdPipe } from 'src/common/pipes/validate-obect-id.pipe';
 import { CurrentUserRoles } from 'src/common/decorators/user.decorator';
 import { Roles } from '../guards/roles.decorator';
 import { RolesGuard } from '../guards/roles.guard';
+import { DEFAULT_PAGE_LIMIT } from 'src/common/constants/pagination.constants';
 
 @ApiTags('children')
 @Controller('children')
@@ -48,7 +49,7 @@ export class ChildController {
   @ApiOperation({ summary: 'Obtener todos los niños' })
   @ApiResponse({ status: 200, type: [ChildResponseDto] })
   async findAll(
-    @Query('limit') limit = '10',
+    @Query('limit') limit = String(DEFAULT_PAGE_LIMIT),
     @Query('offset') offset = '0',
   ): Promise<ChildResponseDto[]> {
     return this.service.findAllByCurrentUser(Number(limit), Number(offset));
@@ -58,7 +59,7 @@ export class ChildController {
   @ApiOperation({ summary: 'Obtener todos los niños del usuario autenticado' })
   @ApiResponse({ status: 200, type: [ChildResponseDto] })
   async findAllByUser(
-    @Query('limit') limit = '10',
+    @Query('limit') limit = String(DEFAULT_PAGE_LIMIT),
     @Query('offset') offset = '0',
   ): Promise<ChildResponseDto[]> {
     return this.service.findAllByCurrentUser(Number(limit), Number(offset));

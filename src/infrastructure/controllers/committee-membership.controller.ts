@@ -22,6 +22,7 @@ import { CreateCommitteeMembershipDto } from 'src/application/dtos/committee-mem
 import { ValidateObjectIdPipe } from 'src/common/pipes/validate-obect-id.pipe';
 import { RolesGuard } from '../guards/roles.guard';
 import { Roles } from '../guards/roles.decorator';
+import { DEFAULT_PAGE_LIMIT } from 'src/common/constants/pagination.constants';
 
 @ApiTags('committee-memberships')
 @Controller('committee-memberships')
@@ -65,7 +66,7 @@ export class CommitteeMembershipController {
   @ApiOperation({ summary: 'Listar todas las asignaciones (solo admin)' })
   @ApiResponse({ status: 200, type: [CommitteeMembershipResponseDto] })
   async findAll(
-    @Query('limit') limit = '10',
+    @Query('limit') limit = String(DEFAULT_PAGE_LIMIT),
     @Query('offset') offset = '0',
   ): Promise<CommitteeMembershipResponseDto[]> {
     return this.service.findAll(Number(limit), Number(offset));
@@ -78,7 +79,7 @@ export class CommitteeMembershipController {
   })
   @ApiResponse({ status: 200, type: [CommitteeMembershipResponseDto] })
   async findMine(
-    @Query('limit') limit = '10',
+    @Query('limit') limit = String(DEFAULT_PAGE_LIMIT),
     @Query('offset') offset = '0',
   ): Promise<CommitteeMembershipResponseDto[]> {
     return this.service.findCommitteesOfCurrentUser(
@@ -97,7 +98,7 @@ export class CommitteeMembershipController {
   @ApiResponse({ status: 200, type: [CommitteeMembershipResponseDto] })
   async findByUser(
     @Param('userId', ValidateObjectIdPipe) userId: string,
-    @Query('limit') limit = '10',
+    @Query('limit') limit = String(DEFAULT_PAGE_LIMIT),
     @Query('offset') offset = '0',
   ): Promise<CommitteeMembershipResponseDto[]> {
     return this.service.findCommitteesOfUser(
@@ -117,7 +118,7 @@ export class CommitteeMembershipController {
   @ApiResponse({ status: 200, type: [CommitteeMembershipResponseDto] })
   async findByCommittee(
     @Param('committeeId', ValidateObjectIdPipe) committeeId: string,
-    @Query('limit') limit = '10',
+    @Query('limit') limit = String(DEFAULT_PAGE_LIMIT),
     @Query('offset') offset = '0',
   ): Promise<CommitteeMembershipResponseDto[]> {
     return this.service.findUsersOfCommittee(

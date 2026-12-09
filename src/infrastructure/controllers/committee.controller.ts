@@ -23,6 +23,7 @@ import { CurrentUserRoles } from 'src/common/decorators/user.decorator';
 import { CommitteeService } from 'src/application/services/committee.service';
 import { CommitteeResponseDto } from 'src/application/dtos/committee/committee-response.dto';
 import { CreateUpdateCommitteeDto } from 'src/application/dtos/committee/create-update-committee.dto';
+import { DEFAULT_PAGE_LIMIT } from 'src/common/constants/pagination.constants';
 
 @ApiTags('committees')
 @Controller('committees')
@@ -49,7 +50,7 @@ export class CommitteeController {
   @ApiOperation({ summary: 'Listar todos los comités de gestión' })
   @ApiResponse({ status: 200, type: [CommitteeResponseDto] })
   async findAll(
-    @Query('limit') limit = '10',
+    @Query('limit') limit = String(DEFAULT_PAGE_LIMIT),
     @Query('offset') offset = '0',
   ): Promise<CommitteeResponseDto[]> {
     return await this.service.findAll(Number(limit), Number(offset));

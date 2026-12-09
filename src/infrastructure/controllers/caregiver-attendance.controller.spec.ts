@@ -7,6 +7,7 @@ import { CaregiverAttendanceReportService } from 'src/application/services/careg
 import { CaregiverMotherResponseDto } from 'src/application/dtos/caregiver-attendance/caregiver-mother-response.dto';
 import { MarkResponseDto } from 'src/application/dtos/caregiver-attendance/mark-response.dto';
 import { MonthlyHallReportResponseDto } from 'src/application/dtos/caregiver-attendance/monthly-hall-report-response.dto';
+import { DEFAULT_PAGE_LIMIT } from 'src/common/constants/pagination.constants';
 
 describe('CaregiverAttendanceController', () => {
   let controller: CaregiverAttendanceController;
@@ -84,7 +85,11 @@ describe('CaregiverAttendanceController', () => {
 
       await controller.findAll({ user } as any);
 
-      expect(caregiverService.findAll).toHaveBeenCalledWith(['AT'], 10, 0);
+      expect(caregiverService.findAll).toHaveBeenCalledWith(
+        ['AT'],
+        DEFAULT_PAGE_LIMIT,
+        0,
+      );
     });
   });
 

@@ -22,6 +22,7 @@ import { ValidateObjectIdPipe } from 'src/common/pipes/validate-obect-id.pipe';
 import { RolesGuard } from '../guards/roles.guard';
 import { Roles } from '../guards/roles.decorator';
 import { CurrentUserRoles } from 'src/common/decorators/user.decorator';
+import { DEFAULT_PAGE_LIMIT } from 'src/common/constants/pagination.constants';
 
 @ApiTags('community-halls')
 @Controller('community-halls')
@@ -46,7 +47,7 @@ export class CommunityHallController {
   @ApiOperation({ summary: 'Obtener todos los locales comunales' })
   @ApiResponse({ status: 200, type: [CommunityHallResponseDto] })
   async findAll(
-    @Query('limit') limit = '10',
+    @Query('limit') limit = String(DEFAULT_PAGE_LIMIT),
     @Query('offset') offset = '0',
   ): Promise<CommunityHallResponseDto[]> {
     return await this.service.findAll(Number(limit), Number(offset));
@@ -72,7 +73,7 @@ export class CommunityHallController {
   async findAllByCommittee(
     @Param('id', ValidateObjectIdPipe) id: string,
     @CurrentUserRoles() roles: string[],
-    @Query('limit') limit = '10',
+    @Query('limit') limit = String(DEFAULT_PAGE_LIMIT),
     @Query('offset') offset = '0',
   ): Promise<CommunityHallResponseDto[]> {
     return await this.service.findAllByCommitteeRef(

@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { ConflictException, NotFoundException } from 'src/domain/exceptions';
 import { USER_REPOSITORY } from 'src/domain/constants/tokens';
+import { DEFAULT_PAGE_LIMIT } from 'src/common/constants/pagination.constants';
 import { User } from 'src/domain/entities/user.entity';
 import type { UserRepository } from 'src/domain/repositories/user.repository';
 import { CreateUserDto } from '../dtos/user/create-user.dto';
@@ -28,7 +29,7 @@ export class UserService {
   }
 
   async findAll(): Promise<UserResponseDto[]> {
-    const users = await this.userRepo.findAll();
+    const users = await this.userRepo.findAll(DEFAULT_PAGE_LIMIT, 0);
     return users.map(UserResponseDto.fromDomain);
   }
 
