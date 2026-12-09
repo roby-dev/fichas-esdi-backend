@@ -34,6 +34,8 @@ import { CaregiverMotherResponseDto } from 'src/application/dtos/caregiver-atten
 import { CreateScheduleVersionDto } from 'src/application/dtos/caregiver-attendance/create-schedule-version.dto';
 import { CopyScheduleVersionDto } from 'src/application/dtos/caregiver-attendance/copy-schedule-version.dto';
 import { ScheduleVersionResponseDto } from 'src/application/dtos/caregiver-attendance/schedule-version-response.dto';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { SELF_SERVICE_RATE_LIMIT } from 'src/common/constants/rate-limit.constants';
 import { SelfServiceMarkDto } from 'src/application/dtos/caregiver-attendance/self-service-mark.dto';
 import { AssistedMarkDto } from 'src/application/dtos/caregiver-attendance/assisted-mark.dto';
 import { CorrectMarkDto } from 'src/application/dtos/caregiver-attendance/correct-mark.dto';
@@ -190,6 +192,8 @@ export class CaregiverAttendanceController {
 
   @Post('marks/self-service')
   @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: SELF_SERVICE_RATE_LIMIT })
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Self-service attendance mark' })
   @ApiResponse({ status: 201, type: MarkResponseDto })

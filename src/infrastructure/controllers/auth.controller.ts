@@ -6,7 +6,10 @@ import {
   Patch,
   Post,
   Req,
+  UseGuards,
 } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { LOGIN_RATE_LIMIT } from 'src/common/constants/rate-limit.constants';
 import {
   ApiTags,
   ApiOperation,
@@ -40,6 +43,8 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: LOGIN_RATE_LIMIT })
   @ApiOperation({ summary: 'Iniciar sesión' })
   @ApiResponse({ status: 200, type: AuthResponseDto })
   async login(

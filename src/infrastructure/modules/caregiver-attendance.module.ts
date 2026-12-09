@@ -10,9 +10,16 @@ import { CaregiverAttendanceMarkingService } from 'src/application/services/care
 import { CaregiverAttendanceExceptionService } from 'src/application/services/caregiver-attendance-exception.service';
 import { CaregiverAttendanceReportService } from 'src/application/services/caregiver-attendance-report.service';
 import { CaregiverAttendanceScopeService } from 'src/application/services/caregiver-attendance-scope.service';
+import { RateLimitModule } from './rate-limit.module';
 
 @Module({
-  imports: [ContextModule, AuthModule, DatabaseModule, AuditModule],
+  imports: [
+    ContextModule,
+    AuthModule,
+    DatabaseModule,
+    AuditModule,
+    RateLimitModule,
+  ],
   controllers: [CaregiverAttendanceController],
   providers: [
     CaregiverMotherService,

@@ -18,11 +18,13 @@ import { ActivateSessionUseCase } from 'src/application/use-cases/auth/active-se
 import { ChangePasswordUseCase } from 'src/application/use-cases/auth/change-password.use-case';
 import { MustChangePasswordGuard } from '../guards/must-change-password.guard';
 import { AuditService } from 'src/application/services/audit.service';
+import { RateLimitModule } from './rate-limit.module';
 
 @Module({
   imports: [
     ContextModule,
     ConfigModule,
+    RateLimitModule,
     MongoModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
