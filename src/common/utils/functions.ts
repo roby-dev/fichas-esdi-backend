@@ -22,7 +22,10 @@ export function nowUtc(): Date {
   );
 }
 
-const BUSINESS_TIME_ZONE = 'America/Lima';
+/**
+ * Zona horaria en la que se evalúan las reglas de negocio.
+ */
+export const BUSINESS_TIME_ZONE = 'America/Lima';
 
 const limaFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: BUSINESS_TIME_ZONE,

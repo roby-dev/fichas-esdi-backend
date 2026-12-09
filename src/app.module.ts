@@ -15,6 +15,7 @@ import { SessionModule } from './infrastructure/modules/session.module';
 import { AdminDashboardModule } from './infrastructure/modules/admin-dashboard.module';
 import { AdminUsersModule } from './infrastructure/modules/admin-users.module';
 import { CaregiverAttendanceModule } from './infrastructure/modules/caregiver-attendance.module';
+import { ServerTimeModule } from './infrastructure/modules/server-time.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { CaregiverAttendanceModule } from './infrastructure/modules/caregiver-at
     AdminDashboardModule,
     AdminUsersModule,
     CaregiverAttendanceModule,
+    ServerTimeModule,
   ],
 })
 export class AppModule implements NestModule {
