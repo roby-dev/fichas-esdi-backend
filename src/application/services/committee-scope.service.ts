@@ -89,6 +89,15 @@ export class CommitteeScopeService {
   }
 
   /**
+   * Devuelve los ids de los comités del usuario, o null si es administrador y puede ver todos.
+   */
+  async getAccessibleCommitteeIds(roles: string[]): Promise<string[] | null> {
+    if (roles.includes('admin')) return null;
+
+    return [...new Set(await this.getAssignedCommitteeIds())];
+  }
+
+  /**
    * Devuelve los códigos de los comités del usuario, o null si es administrador y puede ver todos.
    */
   async getAccessibleCommitteeCodes(roles: string[]): Promise<string[] | null> {

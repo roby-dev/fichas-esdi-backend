@@ -46,23 +46,33 @@ export class ChildController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Obtener todos los niños' })
+  @ApiOperation({ summary: 'Obtener los niños de los comités del usuario' })
   @ApiResponse({ status: 200, type: [ChildResponseDto] })
   async findAll(
+    @CurrentUserRoles() roles: string[],
     @Query('limit') limit = String(DEFAULT_PAGE_LIMIT),
     @Query('offset') offset = '0',
   ): Promise<ChildResponseDto[]> {
-    return this.service.findAllByCurrentUser(Number(limit), Number(offset));
+    return this.service.findAllByCurrentUser(
+      roles,
+      Number(limit),
+      Number(offset),
+    );
   }
 
   @Get('by-user')
-  @ApiOperation({ summary: 'Obtener todos los niños del usuario autenticado' })
+  @ApiOperation({ summary: 'Obtener los niños de los comités del usuario' })
   @ApiResponse({ status: 200, type: [ChildResponseDto] })
   async findAllByUser(
+    @CurrentUserRoles() roles: string[],
     @Query('limit') limit = String(DEFAULT_PAGE_LIMIT),
     @Query('offset') offset = '0',
   ): Promise<ChildResponseDto[]> {
-    return this.service.findAllByCurrentUser(Number(limit), Number(offset));
+    return this.service.findAllByCurrentUser(
+      roles,
+      Number(limit),
+      Number(offset),
+    );
   }
 
   @Get('grouped-by-user')

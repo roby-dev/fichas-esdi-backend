@@ -71,16 +71,18 @@ describe('List endpoints without an explicit limit', () => {
     const service = { findAllByCurrentUser: jest.fn().mockResolvedValue([]) };
     const controller = new ChildController(asService(service));
 
-    await controller.findAll();
-    await controller.findAllByUser();
+    await controller.findAll(['user']);
+    await controller.findAllByUser(['user']);
 
     expect(service.findAllByCurrentUser).toHaveBeenNthCalledWith(
       1,
+      ['user'],
       DEFAULT_PAGE_LIMIT,
       0,
     );
     expect(service.findAllByCurrentUser).toHaveBeenNthCalledWith(
       2,
+      ['user'],
       DEFAULT_PAGE_LIMIT,
       0,
     );

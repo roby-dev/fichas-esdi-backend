@@ -66,6 +66,7 @@ describe('ChildService — committee-membership authorization', () => {
   });
   const orphan = buildChild('child-orphan', { communityHallId: null });
 
+  const extraInA = buildChild('child-A2');
   const children = [childInA, childInB, importedInA, importedInB, orphan];
 
   const updateDto = (communityHallId: string): UpdateChildDto => ({
@@ -103,7 +104,12 @@ describe('ChildService — committee-membership authorization', () => {
           async (id: string) => children.find((c) => c.id === id) ?? null,
         ),
       findByDocumentNumber: jest.fn().mockResolvedValue(null),
-      findAllByCommittee: jest.fn().mockResolvedValue([]),
+      findAllByCommittee: jest
+        .fn()
+        .mockImplementation(async (committeeId: string) =>
+          committeeId === COMMITTEE_A ? [childInA, extraInA] : [childInB],
+        ),
+      findAll: jest.fn().mockResolvedValue(children),
       delete: jest.fn().mockResolvedValue(undefined),
     } as unknown as jest.Mocked<ChildRepository>;
 
@@ -311,6 +317,53 @@ describe('ChildService — committee-membership authorization', () => {
     it('lets an admin list any committee', async () => {
       await service.findAllByCommittee(COMMITTEE_B, ADMIN);
       expect(childRepo.findAllByCommittee).toHaveBeenCalledWith(COMMITTEE_B);
+    });
+  });
+
+  describe('findAllByCurrentUser', () => {
+    it('lists children of every committee the user belongs to, regardless of who created them', async () => {
+      build([COMMITTEE_A]);
+
+      const result = await service.findAllByCurrentUser(USER, 100, 0);
+
+      expect(result.map((c) => c.id)).toEqual(['child-A', 'child-A2']);
+      expect(childRepo.findAllByCommittee).toHaveBeenCalledWith(COMMITTEE_A);
+      expect(childRepo.findAllByCommittee).not.toHaveBeenCalledWith(COMMITTEE_B);
+    });
+
+    it('merges several committees without duplicates', async () => {
+      build([COMMITTEE_A, COMMITTEE_B, COMMITTEE_A]);
+
+      const result = await service.findAllByCurrentUser(USER, 100, 0);
+
+      expect(result.map((c) => c.id).sort()).toEqual([
+        'child-A',
+        'child-A2',
+        'child-B',
+      ]);
+    });
+
+    it('applies limit and offset over the merged list', async () => {
+      build([COMMITTEE_A, COMMITTEE_B]);
+
+      const result = await service.findAllByCurrentUser(USER, 1, 1);
+
+      expect(result).toHaveLength(1);
+    });
+
+    it('returns nothing for a user without committees', async () => {
+      build([]);
+
+      expect(await service.findAllByCurrentUser(USER, 100, 0)).toEqual([]);
+      expect(childRepo.findAllByCommittee).not.toHaveBeenCalled();
+    });
+
+    it('lets an admin list every child with the repository pagination', async () => {
+      build([]);
+
+      await service.findAllByCurrentUser(ADMIN, 20, 40);
+
+      expect(childRepo.findAll).toHaveBeenCalledWith(20, 40);
     });
   });
 });

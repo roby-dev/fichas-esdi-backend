@@ -193,16 +193,23 @@ export class ChildService {
   }
 
   async findAllByCurrentUser(
+    roles: string[],
     limit = 10,
     offset = 0,
   ): Promise<ChildResponseDto[]> {
-    const userId = this.userContext.getUserId();
-    const children = await this.childRepository.findAlllByUser(
-      userId,
-      limit,
-      offset,
+    const committeeIds = await this.scope.getAccessibleCommitteeIds(roles);
+    if (committeeIds === null) {
+      const all = await this.childRepository.findAll(limit, offset);
+      return all.map(ChildResponseDto.fromDomain);
+    }
+
+    const groups = await Promise.all(
+      committeeIds.map((id) => this.childRepository.findAllByCommittee(id)),
     );
-    return children.map(ChildResponseDto.fromDomain);
+    const unique = new Map(groups.flat().map((child) => [child.id, child]));
+    return [...unique.values()]
+      .slice(offset, offset + limit)
+      .map(ChildResponseDto.fromDomain);
   }
 
   async findAllByCommittee(
