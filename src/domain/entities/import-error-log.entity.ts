@@ -16,7 +16,8 @@ export type ImportErrorCode =
   | 'UNKNOWN_COMMUNITY_HALL'
   | 'UNRESOLVED_COMMITTEE_CODE'
   | 'COMMITTEE_DETECTION_SKIPPED'
-  | 'INVALID_DNI';
+  | 'INVALID_DNI'
+  | 'HALL_COMMITTEE_MISMATCH';
 
 export type ImportErrorLogPrimitives = {
   id?: string;

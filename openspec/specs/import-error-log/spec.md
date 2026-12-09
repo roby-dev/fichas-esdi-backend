@@ -56,13 +56,30 @@ addition to the `UNKNOWN_COMMUNITY_HALL` entry.
 - THEN two `import_error_logs` entries SHALL exist for this row: one `UNKNOWN_COMMUNITY_HALL` and one `COMMITTEE_DETECTION_SKIPPED`
 - AND both entries SHALL share the same `importBatchRef` and `documentNumber`
 
+### Requirement: Reject Rows Whose Hall Belongs To Another Committee
+
+When an Excel row's community hall resolves but belongs to a committee other than the one being
+imported, the system MUST NOT save or update the child AND MUST create an `import_error_logs`
+entry with error code `HALL_COMMITTEE_MISMATCH` AND MUST record a `child.skip` audit event.
+Other rows of the same file MUST still be processed. When the hall's own committee cannot be
+resolved, no mismatch can be proven and the row follows the tolerant path.
+
+#### Scenario: Hall of another committee is rejected and logged
+
+- GIVEN an import for committee `"CG001"` and an Excel row with valid DNI `"12345678"` and `communityHallId: "LOC001"`
+- WHEN the hall `LOC001` belongs to committee `"CG002"`
+- THEN no child record SHALL be inserted or updated, and no `children_history` snapshot SHALL be written
+- AND an `import_error_logs` entry SHALL be created with `errorCode: "HALL_COMMITTEE_MISMATCH"`
+- AND the entry SHALL capture `documentNumber`, `fullName`, `childCode`, `communityHallId` (the hall's id), `communityHallName` and `importBatchRef`
+- AND a `child.skip` audit event SHALL be recorded with `reason: "HALL_COMMITTEE_MISMATCH"`
+
 ### Requirement: Log Entry Schema
 
 Each `import_error_logs` document MUST capture the following fields:
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `errorCode` | string | MUST | Machine-readable code (`UNKNOWN_COMMUNITY_HALL`, `UNRESOLVED_COMMITTEE_CODE`, `COMMITTEE_DETECTION_SKIPPED`, `INVALID_DNI`) |
+| `errorCode` | string | MUST | Machine-readable code (`UNKNOWN_COMMUNITY_HALL`, `UNRESOLVED_COMMITTEE_CODE`, `COMMITTEE_DETECTION_SKIPPED`, `INVALID_DNI`, `HALL_COMMITTEE_MISMATCH`) |
 | `errorMessage` | string | MUST | Human-readable description of the anomaly |
 | `documentNumber` | string | MUST | Normalized DNI of the affected child |
 | `fullName` | string | SHOULD | Full name from the Excel row |

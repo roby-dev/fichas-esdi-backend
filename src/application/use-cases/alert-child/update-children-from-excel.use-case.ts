@@ -7,6 +7,8 @@
  *   - Non-destructive date merge: form dates are authoritative
  *   - Committee-change detection: snapshot to children_history before update
  *   - INVALID_DNI rows are excluded from save but always logged
+ *   - HALL_COMMITTEE_MISMATCH rows (hall of another committee) are excluded
+ *     from save but always logged
  */
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
@@ -75,7 +77,14 @@ export class UpdateChildrenFromExcelUseCase {
 
     for (const row of rows) {
       try {
-        await this.processRow(row, now, importBatchRef, results, auditInputs);
+        await this.processRow(
+          row,
+          committeeId,
+          now,
+          importBatchRef,
+          results,
+          auditInputs,
+        );
       } catch (error) {
         this.logger.error(
           `Unhandled error processing row DNI=${row.documentNumber}`,
@@ -96,6 +105,7 @@ export class UpdateChildrenFromExcelUseCase {
 
   private async processRow(
     row: ChildExcelRow,
+    importCommitteeId: string,
     now: Date,
     importBatchRef: string,
     results: Child[],
@@ -120,21 +130,13 @@ export class UpdateChildrenFromExcelUseCase {
           loggedAt: now,
         }),
       );
-      await this.importErrorLogRepository.bulkSave(errorLogs);
-      // Excluded from save → record a skip audit event (reason in `after` so the
-      // event has a diff and is not suppressed by AuditService.hasDiff filtering).
-      auditInputs.push({
-        action: 'child.skip',
-        entityType: CHILD_ENTITY_TYPE,
-        entityId: row.documentNumber || 'unknown',
-        before: null,
-        after: {
-          documentNumber: row.documentNumber ?? '',
-          reason: 'INVALID_DNI',
-          importBatchRef,
-        },
-        metadata: { source: EXCEL_IMPORT_SOURCE, importBatchRef },
-      });
+      await this.skipRow(
+        errorLogs,
+        row.documentNumber,
+        'INVALID_DNI',
+        importBatchRef,
+        auditInputs,
+      );
       return;
     }
 
@@ -170,6 +172,39 @@ export class UpdateChildrenFromExcelUseCase {
           loggedAt: now,
         }),
       );
+    }
+
+    // 2b. The hall must belong to the committee being imported. When the hall's
+    //     own committee cannot be resolved there is nothing to prove a mismatch.
+    if (hall) {
+      const hallCommittee = await this.committeeRepository.findById(
+        hall.committeeRef,
+      );
+      if (hallCommittee && hallCommittee.committeeId !== importCommitteeId) {
+        errorLogs.push(
+          ImportErrorLog.create({
+            errorCode: 'HALL_COMMITTEE_MISMATCH',
+            errorMessage: `Community hall localId "${row.communityHallLocalId}" belongs to committee "${hallCommittee.committeeId}", not to the imported committee "${importCommitteeId}"`,
+            documentNumber: normalizedDni,
+            fullName: this.buildFullName(row),
+            childCode: row.childCode,
+            managementCommitteCode: row.managementCommitteCode,
+            managementCommitteName: row.managementCommitteName,
+            communityHallId: hall.id,
+            communityHallName: row.communityHallName,
+            importBatchRef,
+            loggedAt: now,
+          }),
+        );
+        await this.skipRow(
+          errorLogs,
+          normalizedDni,
+          'HALL_COMMITTEE_MISMATCH',
+          importBatchRef,
+          auditInputs,
+        );
+        return;
+      }
     }
 
     // 3. Resolve committee (only when hall is found)
@@ -338,6 +373,33 @@ export class UpdateChildrenFromExcelUseCase {
    * has no communityHallId, the hall was deleted, or the committee is missing),
    * which signals that a committee change cannot be reliably determined.
    */
+  /**
+   * Flushes the row's error logs and records a skip audit event for a row that
+   * is excluded from save. The reason goes in `after` so the event has a diff
+   * and is not suppressed by AuditService.hasDiff filtering.
+   */
+  private async skipRow(
+    errorLogs: ImportErrorLog[],
+    documentNumber: string | undefined,
+    reason: ImportErrorCode,
+    importBatchRef: string,
+    auditInputs: AuditRecordInput[],
+  ): Promise<void> {
+    await this.importErrorLogRepository.bulkSave(errorLogs);
+    auditInputs.push({
+      action: 'child.skip',
+      entityType: CHILD_ENTITY_TYPE,
+      entityId: documentNumber || 'unknown',
+      before: null,
+      after: {
+        documentNumber: documentNumber ?? '',
+        reason,
+        importBatchRef,
+      },
+      metadata: { source: EXCEL_IMPORT_SOURCE, importBatchRef },
+    });
+  }
+
   private async resolveStoredCommitteeId(existing: Child): Promise<string | null> {
     if (!existing.communityHallId) {
       return null;

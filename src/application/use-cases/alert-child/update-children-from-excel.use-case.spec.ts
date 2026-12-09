@@ -233,6 +233,105 @@ describe('UpdateChildrenFromExcelUseCase', () => {
     });
   });
 
+  describe('HALL_COMMITTEE_MISMATCH', () => {
+    const otherCommittee = () =>
+      Committee.fromPrimitives({
+        id: 'committeeMongoId-002',
+        committeeId: 'CG002',
+        name: 'Comité Otro',
+      });
+
+    const arrangeForeignHall = () => {
+      hallRepo.findByLocalId.mockResolvedValue(makeHall('committeeMongoId-002'));
+      committeeRepo.findById.mockResolvedValue(otherCommittee());
+      committeeRepo.findByCommitteeId.mockResolvedValue(makeCommittee());
+    };
+
+    it('should reject a row whose hall belongs to another committee and log HALL_COMMITTEE_MISMATCH', async () => {
+      excelReader.read.mockResolvedValue([makeRow()]);
+      arrangeForeignHall();
+      childRepo.findByDocumentNumber.mockResolvedValue(null);
+
+      const result = await useCase.execute(MOCK_FILE, 'CG001');
+
+      expect(result).toEqual([]);
+      expect(childRepo.upsertByDni).not.toHaveBeenCalled();
+      expect(errorLogRepo.bulkSave).toHaveBeenCalledTimes(1);
+      const logs: ImportErrorLog[] = errorLogRepo.bulkSave.mock.calls[0][0];
+      expect(logs).toHaveLength(1);
+      expect(logs[0].errorCode).toBe('HALL_COMMITTEE_MISMATCH');
+      expect(logs[0].errorMessage).toContain('LOC001');
+      expect(logs[0].errorMessage).toContain('CG002');
+      expect(logs[0].errorMessage).toContain('CG001');
+      expect(logs[0].documentNumber).toBe('12345678');
+      expect(logs[0].communityHallId).toBe('hallMongoId-001');
+      expect(logs[0].importBatchRef).toBe('import-2026.xlsx');
+    });
+
+    it('should leave an existing child with that DNI untouched, without a history snapshot', async () => {
+      excelReader.read.mockResolvedValue([makeRow()]);
+      arrangeForeignHall();
+      childRepo.findByDocumentNumber.mockResolvedValue(makeExistingChild());
+
+      await useCase.execute(MOCK_FILE, 'CG001');
+
+      expect(childRepo.upsertByDni).not.toHaveBeenCalled();
+      expect(historyRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('should record a child.skip audit event with the mismatch reason', async () => {
+      excelReader.read.mockResolvedValue([makeRow()]);
+      arrangeForeignHall();
+
+      await useCase.execute(MOCK_FILE, 'CG001');
+
+      const skipped = recordedAudits().find((a) => a.action === 'child.skip');
+      expect(skipped).toBeDefined();
+      expect(skipped!.entityId).toBe('12345678');
+      expect(skipped!.after).toMatchObject({
+        reason: 'HALL_COMMITTEE_MISMATCH',
+        importBatchRef: 'import-2026.xlsx',
+      });
+      expect(skipped!.metadata?.source).toBe('excel-import');
+    });
+
+    it('should keep importing the other rows of the same file', async () => {
+      const rejected = makeRow({ documentNumber: '11111111', communityHallLocalId: 'LOC-FOREIGN' });
+      const accepted = makeRow({ documentNumber: '22222222' });
+      excelReader.read.mockResolvedValue([rejected, accepted]);
+      hallRepo.findByLocalId.mockImplementation(async (localId: string) =>
+        localId === 'LOC-FOREIGN' ? makeHall('committeeMongoId-002') : makeHall(),
+      );
+      committeeRepo.findById.mockImplementation(async (id: string) =>
+        id === 'committeeMongoId-002' ? otherCommittee() : makeCommittee(),
+      );
+      committeeRepo.findByCommitteeId.mockResolvedValue(makeCommittee());
+      childRepo.findByDocumentNumber.mockResolvedValue(null);
+      childRepo.upsertByDni.mockResolvedValue(makeExistingChild());
+
+      const result = await useCase.execute(MOCK_FILE, 'CG001');
+
+      expect(result).toHaveLength(1);
+      expect(childRepo.upsertByDni).toHaveBeenCalledTimes(1);
+      expect(childRepo.upsertByDni.mock.calls[0][0].documentNumber).toBe('22222222');
+    });
+
+    it('should still save a row whose hall belongs to the imported committee, without errors', async () => {
+      excelReader.read.mockResolvedValue([makeRow()]);
+      hallRepo.findByLocalId.mockResolvedValue(makeHall());
+      committeeRepo.findById.mockResolvedValue(makeCommittee());
+      committeeRepo.findByCommitteeId.mockResolvedValue(makeCommittee());
+      childRepo.findByDocumentNumber.mockResolvedValue(null);
+      childRepo.upsertByDni.mockResolvedValue(makeExistingChild());
+
+      await useCase.execute(MOCK_FILE, 'CG001');
+
+      expect(childRepo.upsertByDni).toHaveBeenCalledTimes(1);
+      const logs: ImportErrorLog[] = errorLogRepo.bulkSave.mock.calls[0][0];
+      expect(logs).toHaveLength(0);
+    });
+  });
+
   describe('COMMITTEE_DETECTION_SKIPPED', () => {
     it('should log COMMITTEE_DETECTION_SKIPPED when hall is unresolved', async () => {
       const row = makeRow();
