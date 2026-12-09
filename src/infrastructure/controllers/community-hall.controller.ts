@@ -44,6 +44,8 @@ export class CommunityHallController {
 
   @Get()
   @ApiBearerAuth('access-token')
+  @UseGuards(RolesGuard)
+  @Roles(['admin'])
   @ApiOperation({ summary: 'Obtener todos los locales comunales' })
   @ApiResponse({ status: 200, type: [CommunityHallResponseDto] })
   async findAll(

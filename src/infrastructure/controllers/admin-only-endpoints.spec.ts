@@ -19,7 +19,7 @@ const adminOnly: [Controller, string[]][] = [
   [SessionController, ['getSummary', 'findAll']],
   [UserController, ['createUser', 'assignRoles', 'findAll', 'findById']],
   [CommitteeController, ['create', 'update', 'findAll']],
-  [CommunityHallController, ['create']],
+  [CommunityHallController, ['create', 'findAll']],
   [ChildController, ['findGroupedByUser']],
 ];
 
@@ -41,6 +41,15 @@ describe('Admin-only endpoints with the real RolesGuard', () => {
       getClass: () => controller,
       switchToHttp: () => ({ getRequest: () => ({ user: { roles } }) }),
     }) as unknown as ExecutionContext;
+
+  it.each(cases)('%s.%s activates the roles guard', (controller, handler) => {
+    const proto = controller.prototype as Record<string, () => unknown>;
+    const onHandler: unknown[] =
+      Reflect.getMetadata('__guards__', proto[handler]) ?? [];
+    const onClass: unknown[] = Reflect.getMetadata('__guards__', controller) ?? [];
+
+    expect([...onHandler, ...onClass]).toContain(RolesGuard);
+  });
 
   it.each(cases)('%s.%s rejects a regular user', (controller, handler) => {
     expect(() =>

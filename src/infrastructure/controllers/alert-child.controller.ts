@@ -23,6 +23,7 @@ import { BulkUpdateDto } from 'src/application/dtos/alert-child/bulk-update.dto'
 import { UpdateChildrenFromExcelUseCase } from 'src/application/use-cases/alert-child/update-children-from-excel.use-case';
 import { AlertChildResponseDto } from 'src/application/dtos/alert-child/alert-child-response.dto';
 import { AlertChildService } from 'src/application/services/alert-child.service';
+import { CommitteeScopeService } from 'src/application/services/committee-scope.service';
 import { CurrentUserRoles } from 'src/common/decorators/user.decorator';
 import { ChildResponseDto } from 'src/application/dtos/child/child-response.dto';
 
@@ -33,6 +34,7 @@ export class AlertChildController {
   constructor(
     private readonly updateChildrenFromExcelUseCase: UpdateChildrenFromExcelUseCase,
     private readonly service: AlertChildService,
+    private readonly scope: CommitteeScopeService,
   ) {}
 
   @Post('bulk-update')
@@ -45,7 +47,10 @@ export class AlertChildController {
   async bulkUpdateFromExcel(
     @Body() dto: Omit<BulkUpdateDto, 'file'>,
     @UploadedFile() file: Express.Multer.File,
+    @CurrentUserRoles() roles: string[],
   ): Promise<{ ok: boolean; message: string; data: ChildResponseDto[] }> {
+    await this.scope.ensureCanAccessCommitteeCode(dto.committeeId, roles);
+
     if (!file) {
       throw new BadRequestException('File is required.');
     }
