@@ -1,4 +1,4 @@
-import { nowUtc } from '../../common/utils/functions';
+import { todayLimaDate } from '../../common/utils/functions';
 import { AlertSignal, AlertSignalInterface } from './alert-signal.entity';
 
 export class AlertChild {
@@ -66,7 +66,7 @@ export class AlertChild {
   }
 
   get ageInMonths(): number {
-    const today = nowUtc();
+    const today = todayLimaDate();
     const years = today.getUTCFullYear() - this._birthday.getUTCFullYear();
     const months = today.getUTCMonth() - this._birthday.getUTCMonth();
     const totalMonths = years * 12 + months;

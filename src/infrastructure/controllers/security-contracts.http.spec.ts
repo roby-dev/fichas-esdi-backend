@@ -215,7 +215,7 @@ describe('Security contracts over HTTP with the real pipe, auth guard and roles 
       [{ entryTime: '08:00' }],
       [{ localDate: '2025-01-13', entryTime: '08:00' }],
     ])('rejects client-supplied %j with 400 and stores nothing', async (extra) => {
-      freezeClock('2025-01-06T08:05:00Z');
+      freezeClock('2025-01-06T13:05:00Z');
 
       const response = await http().post(selfService).send({ ...identity, ...extra });
 
@@ -224,7 +224,7 @@ describe('Security contracts over HTTP with the real pipe, auth guard and roles 
     });
 
     it('accepts an anonymous mark and stamps it with the server clock', async () => {
-      freezeClock('2025-01-06T08:05:00Z');
+      freezeClock('2025-01-06T13:05:00Z');
 
       const response = await http().post(selfService).send(identity);
 

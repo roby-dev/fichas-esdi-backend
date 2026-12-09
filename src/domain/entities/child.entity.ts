@@ -1,4 +1,4 @@
-import { addUtcDays, nowUtc } from '../../common/utils/functions';
+import { addUtcDays, todayLimaDate } from '../../common/utils/functions';
 import { CommunityHall } from './community-hall.entity';
 import { AlertSignal, AlertSignalInterface } from './alert-signal.entity';
 
@@ -150,19 +150,19 @@ export class Child {
   }
 
   get isCurrentlyAdmitted(): boolean {
-    const today = nowUtc();
+    const today = todayLimaDate();
     return (
       today >= this.admissionValidFrom && today <= this.admissionValidUntil
     );
   }
 
   get isGraduated(): boolean {
-    const today = nowUtc();
+    const today = todayLimaDate();
     return today >= this.graduationDate;
   }
 
   get ageInMonths(): number {
-    const today = nowUtc();
+    const today = todayLimaDate();
     const years = today.getUTCFullYear() - this._birthday.getUTCFullYear();
     const months = today.getUTCMonth() - this._birthday.getUTCMonth();
     const totalMonths = years * 12 + months;

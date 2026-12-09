@@ -149,7 +149,7 @@ describe('CaregiverAttendanceMarkingService', () => {
     });
 
     it('creates an official mark when all conditions are met', async () => {
-      setServerClock('2025-01-06T08:05:00Z');
+      setServerClock('2025-01-06T13:05:00Z');
       const result = await service.selfServiceMark({
         documentNumber: '12345678',
       });
@@ -159,8 +159,19 @@ describe('CaregiverAttendanceMarkingService', () => {
       expect(result.entryTime).toBe('08:05');
     });
 
+    it('stamps a late-evening mark with the Lima calendar day', async () => {
+      setServerClock('2025-01-07T03:30:00Z');
+
+      await expect(
+        service.selfServiceMark({ documentNumber: '12345678' }),
+      ).rejects.toThrow(BadRequestException);
+
+      const event = eventRepo.save.mock.calls[0][0];
+      expect(event.localDate).toBe('2025-01-06');
+    });
+
     it('rejects retired caregivers and records an event', async () => {
-      setServerClock('2025-01-06T08:05:00Z');
+      setServerClock('2025-01-06T13:05:00Z');
       caregiverRepo.findByIdentity.mockResolvedValue(
         CaregiverMother.fromPrimitives({
           id: CGV_ID,
@@ -183,7 +194,7 @@ describe('CaregiverAttendanceMarkingService', () => {
     });
 
     it('rejects out-of-window marks and records an event', async () => {
-      setServerClock('2025-01-06T08:35:00Z');
+      setServerClock('2025-01-06T13:35:00Z');
       await expect(
         service.selfServiceMark({
           documentNumber: '12345678',
@@ -194,7 +205,7 @@ describe('CaregiverAttendanceMarkingService', () => {
     });
 
     it('rejects duplicate official marks and records an event', async () => {
-      setServerClock('2025-01-06T08:05:00Z');
+      setServerClock('2025-01-06T13:05:00Z');
       attendanceRepo.existsOfficialMark.mockResolvedValue(true);
 
       await expect(
@@ -206,7 +217,7 @@ describe('CaregiverAttendanceMarkingService', () => {
       expect(eventRepo.save).toHaveBeenCalled();
     });
     it('ignores a client-supplied date and time and uses the server clock', async () => {
-      setServerClock('2025-01-06T08:05:00Z');
+      setServerClock('2025-01-06T13:05:00Z');
       const tampered = {
         documentNumber: '12345678',
         localDate: '2020-01-01',

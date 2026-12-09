@@ -3,7 +3,7 @@ import {
   isAfterOrSameUtc,
   isBeforeOrSameUtc,
   isSameUtcDate,
-  nowUtc,
+  todayLimaDate,
 } from '../../common/utils/functions';
 
 export class AlertSignal {
@@ -32,7 +32,7 @@ export class AlertSignal {
   }
 
   getActiveAlertSignal(ageInMonths: number): string {
-    const today = nowUtc();
+    const today = todayLimaDate();
     const signals = this.alertSignals;
 
     if (ageInMonths < 3 && isAfterOrSameUtc(today, signals.twoMonthSignal)) {

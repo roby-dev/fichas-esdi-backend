@@ -22,6 +22,48 @@ export function nowUtc(): Date {
   );
 }
 
+const BUSINESS_TIME_ZONE = 'America/Lima';
+
+const limaFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: BUSINESS_TIME_ZONE,
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+function limaParts(): Record<string, string> {
+  return Object.fromEntries(
+    limaFormatter.formatToParts(new Date()).map((p) => [p.type, p.value]),
+  );
+}
+
+/**
+ * Devuelve la fecha calendario actual de Lima en formato YYYY-MM-DD.
+ */
+export function limaDateString(): string {
+  const { year, month, day } = limaParts();
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Devuelve la hora actual de Lima en formato HH:mm.
+ */
+export function limaTimeString(): string {
+  const { hour, minute } = limaParts();
+  return `${hour}:${minute}`;
+}
+
+/**
+ * Devuelve el día calendario actual de Lima como una fecha UTC a medianoche.
+ */
+export function todayLimaDate(): Date {
+  const { year, month, day } = limaParts();
+  return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+}
+
 export function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
 }

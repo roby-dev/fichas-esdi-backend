@@ -23,7 +23,7 @@ import { CorrectMarkDto } from '../dtos/caregiver-attendance/correct-mark.dto';
 import { MarkResponseDto } from '../dtos/caregiver-attendance/mark-response.dto';
 import { CaregiverAttendanceScopeService } from './caregiver-attendance-scope.service';
 import { AuditService } from './audit.service';
-import { nowUtc } from 'src/common/utils/functions';
+import { limaDateString, limaTimeString } from 'src/common/utils/functions';
 
 @Injectable()
 export class CaregiverAttendanceMarkingService {
@@ -314,25 +314,15 @@ export class CaregiverAttendanceMarkingService {
   }
 
   private nowLocalDate(): string {
-    return this.formatIsoDate(nowUtc());
+    return limaDateString();
   }
 
   private nowLocalTime(): string {
-    const now = nowUtc();
-    return `${String(now.getUTCHours()).padStart(2, '0')}:${String(
-      now.getUTCMinutes(),
-    ).padStart(2, '0')}`;
+    return limaTimeString();
   }
 
   private parseLocalDate(localDate: string): Date {
     const [year, month, day] = localDate.split('-').map(Number);
     return new Date(Date.UTC(year, month - 1, day));
-  }
-
-  private formatIsoDate(date: Date): string {
-    const year = date.getUTCFullYear();
-    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-    const day = String(date.getUTCDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
   }
 }
